@@ -23,6 +23,7 @@
  *   To give or remove access by hand: add or remove the tag "chiron" in Clientify (takes effect within 10 minutes).
  * The library is read live from the Drive folder: each subfolder is a category, each file a resource.
  * Adding a file to the folder publishes it; no code changes needed.
+ * Folders named OLDS, or with "(antiguo)" or "(old)" in the name, are never shown.
  */
 
 const CLIENTIFY_API = 'https://api.clientify.net/v1';
@@ -56,11 +57,13 @@ const EMAIL_RE   = /^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/;       // no "|": it separate
 
 /* Extra links that are not files in the folder (YouTube videos, big recordings). Add rows freely. */
 const EXTRA_LINKS = [
-  {category:'Recordings', title:'BOMB webinar (February 2026)', url:'https://drive.google.com/file/d/1MlZJpAuqMyQOzmGUhEGiVOfqiEofurQF/view', kind:'Video'},
   {category:'Interactive activities', title:'Dispatcher PRO: guided dispatch practice (English)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/en/', kind:'Web page'},
   {category:'Interactive activities', title:'Dispatcher PRO: práctica guiada (español)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/', kind:'Web page'}
   // {category:'Recordings', title:'…', url:'https://www.youtube.com/watch?v=…', kind:'Video'},
 ];
+
+/* Library folders that teachers must not see (old versions, drafts). */
+const HIDDEN_FOLDER = /^\s*olds?\s*$|\((antiguo|old)\)/i;
 
 const LANG_MAP = {'English':'English','Español':'Spanish','Català':'Spanish','Italiano':'Italian','Português':'Portuguese','Français':'French'};
 
@@ -325,11 +328,12 @@ function library_(d) {
   };
   const top = root.getFiles(); while (top.hasNext()) add(top.next(), 'Library');
   const subs = root.getFolders();
-  const addFolder = s => {                                         // a folder inside another one (Recordings/Podcast) is its own category
-    const files = s.getFiles(); while (files.hasNext()) add(files.next(), s.getName());
-    const inner = s.getFolders(); while (inner.hasNext()) addFolder(inner.next());
+  const addFolder = (s, category) => {                             // files in inner folders belong to the top folder's category
+    if (HIDDEN_FOLDER.test(s.getName())) return;
+    const files = s.getFiles(); while (files.hasNext()) add(files.next(), category);
+    const inner = s.getFolders(); while (inner.hasNext()) addFolder(inner.next(), category);
   };
-  while (subs.hasNext()) addFolder(subs.next());
+  while (subs.hasNext()) { const s = subs.next(); addFolder(s, s.getName()); }
   EXTRA_LINKS.forEach(l => {                                       // skipped when the folder already has a file with that title
     if (!items.some(i => i.category === l.category && i.title === l.title)) items.push(Object.assign({size:0, updated:''}, l));
   });

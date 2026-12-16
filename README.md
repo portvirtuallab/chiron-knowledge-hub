@@ -53,7 +53,7 @@ This protects the library list. The Drive files are shared "Anyone with the link
    - `NOTIFY_EMAIL` = who gets requests and approval emails (optional; default teachers@escolaeuropea.eu)
    - `SHEET_ID` = Google Sheet for a backup copy (optional, not used yet)
    - `CHIRON_PINS` = centre codes, one per Open Lab centre, e.g. `GENOVA-7K4M2Q=Università di Genova; ECAT-9T3XWP=Institut eCAT`. Separate with `;`, `,` or new lines. At least 6 characters; shorter ones are ignored. Spaces, hyphens and capitals do not matter. Never write real codes in this repository.
-   - `MEMBERS_FOLDER_ID` = Drive folder of the members library (optional; defaults to "CHIRON – Members library"). Each subfolder is a category. Files must be shared "Anyone with the link" so members can open them.
+   - `MEMBERS_FOLDER_ID` = Drive folder of the members library (optional; defaults to "CHIRON – Members library"). Each subfolder is a category, in the order of its number (00, 01…). Folders named OLDS or marked "(antiguo)" are not shown. Files must be shared "Anyone with the link" so members can open them.
    - `TOKEN_SECRET` is created automatically on the first sign-in. Do not share it.
 3. Run `testConnection` and `testAccess`, then `testProfile` (creates a test contact: check it in Clientify, then delete it).
 4. Deploy → New deployment → Web app · Execute as: Me · Who has access: Anyone.

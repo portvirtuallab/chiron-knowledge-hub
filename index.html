@@ -1067,11 +1067,10 @@ async function loadLibrary(){
   r.items.sort((a,b) => a.title.localeCompare(b.title));
   const cats = {};
   r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
-  const order = ['Webinar slides','Teacher guides','Interactive activities','Recordings','Podcast'];
-  const names = Object.keys(cats).sort((a,b) => (order.indexOf(a)+99*(order.indexOf(a)<0)) - (order.indexOf(b)+99*(order.indexOf(b)<0)));
+  const names = Object.keys(cats).sort((a,b) => a.localeCompare(b));      // the folder numbers (00, 01…) set the order
   const size = n => n ? (n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB') : '';
   $('#libBox').innerHTML = `<div class="lib-bar"><p>Signed in${SESSION.name ? ' as '+esc(SESSION.name) : ''}. ${r.items.length} items.</p><button class="btn btn-quiet btn-sm" id="signOut">Sign out</button></div>
-    <div class="lib-cats">${names.map(c => `<div class="lib-cat"><h3>${esc(c)}</h3><ul>${cats[c].map(i => `<li class="lib-item">
+    <div class="lib-cats">${names.map(c => `<div class="lib-cat"><h3>${esc(c.replace(/^\d+\s+/, ''))}</h3><ul>${cats[c].map(i => `<li class="lib-item">
       <span class="badge ${esc(i.kind.split(' ')[0])}">${esc(i.kind === 'Web page' ? 'Web' : i.kind === 'Document' ? 'Doc' : i.kind)}</span>
       <span><b>${esc(i.title)}</b><small>${[size(i.size), i.updated ? new Date(i.updated).toLocaleDateString('en-GB',{month:'short',year:'numeric'}) : ''].filter(Boolean).join(', ')}</small></span>
       <a class="btn btn-quiet btn-sm" href="${esc(i.url)}" target="_blank" rel="noopener">Open</a></li>`).join('')}</ul></div>`).join('')}</div>`;
