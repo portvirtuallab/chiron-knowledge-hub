@@ -77,6 +77,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero{background:var(--quay);color:#fff;overflow:hidden;position:relative}
 .hero-in{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:end;padding-top:56px}
 .hero h1{font:800 clamp(44px,6vw,80px)/.92 var(--display);letter-spacing:.005em;margin:0 0 22px;max-width:15ch}
+.powered{display:inline-flex;align-items:center;gap:16px;margin-bottom:26px;color:#c8d6eb;font-size:15px;font-weight:600;text-decoration:none}
+.powered img{display:block;width:96px;height:96px;background:#fff;border-radius:12px;padding:5px}
+.powered:hover span{color:#fff}
+@media (max-width:860px){.powered{margin-bottom:20px}.powered img{width:80px;height:80px}}
 .hero .lead{font-size:18px;color:#c8d6eb;max-width:46ch;margin:0 0 28px}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:40px}
 .next{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;border-top:1px solid rgba(255,255,255,.18);padding:20px 0 40px;max-width:520px}
@@ -403,6 +407,7 @@ dialog[open]{animation:pop .22s ease-out}
   <section class="hero" aria-labelledby="heroTitle">
     <div class="wrap hero-in">
       <div>
+        <a class="powered" href="https://escolaeuropea.eu/" target="_blank" rel="noopener"><span>Powered by</span><img src="escola-logo.png" width="96" height="96" alt="Escola Europea – Intermodal Transport"></a>
         <h1 id="heroTitle">The network of educators teaching with Port Virtual Lab</h1>
         <p class="lead">Teachers of logistics, transport and international trade share what works in class, compare how their students decide, and build the method together.</p>
         <div class="hero-actions">
