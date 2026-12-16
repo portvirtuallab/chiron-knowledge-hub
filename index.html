@@ -1038,7 +1038,6 @@ function renderLock(){
 /* Links shown in the Members library besides the Drive files. A link the script already returns is not repeated. */
 const LIBRARY_LINKS = [
   {category:'Recordings', title:'BOMB webinar (February 2026)', url:'https://drive.google.com/file/d/1MlZJpAuqMyQOzmGUhEGiVOfqiEofurQF/view', kind:'Video'},
-  {category:'Recordings', title:'Dispatcher PRO webinar III (March 2026)', url:'https://drive.google.com/file/d/1uZuXgwja6y8Gh9Cl1aWtsRn_QJrOWqP9/view', kind:'Video'},
   {category:'Interactive activities', title:'Dispatcher PRO: guided dispatch practice (English)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/en/', kind:'Web page'},
   {category:'Interactive activities', title:'Dispatcher PRO: práctica guiada (español)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/', kind:'Web page'}
 ];
@@ -1052,6 +1051,8 @@ async function loadLibrary(){
     $('#libBox').innerHTML = '<p class="lib-msg">We could not open the library right now. Please try again in a minute.</p>'; return;
   }
   LIBRARY_LINKS.forEach(l => { if (!r.items.some(i => i.url === l.url)) r.items.push(Object.assign({size:0, updated:''}, l)); });
+  /* The same recording as a file in the folder and as a link: keep the file (it has a size). */
+  r.items = r.items.filter(i => i.size || !r.items.some(o => o.size && o.category === i.category && o.title === i.title));
   r.items.sort((a,b) => a.title.localeCompare(b.title));
   const cats = {};
   r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
