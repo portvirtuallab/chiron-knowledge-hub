@@ -51,6 +51,7 @@ const FIELDS = {
 const MEMBERS_FOLDER_DEFAULT = '1_LNIzX8FxBup8eNVCVicJpOMuW81DfFx';   // "CHIRON – Members library"
 const SESSION_DAYS = 30;
 const TEAM_EMAIL = 'teachers@escolaeuropea.eu';          // used when NOTIFY_EMAIL is not set
+const TEAM_CC = 'international@escolaeuropea.eu';        // copy of every email to the team
 const HUB_URL    = 'https://portvirtuallab.github.io/chiron-knowledge-hub/';
 const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxUzDDNqI9FAH2CP-tb1TAHmf5BAFfeHC4PLDBxN6bb6og2bjhk4MLBMTbA9q5E3kzk/exec';
 const EMAIL_RE   = /^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/;       // no "|": it separates the parts of signed tokens
@@ -298,7 +299,7 @@ function mailTeam_(subject, body, replyTo) {
   const k = 'team:total';
   if (count_(k) >= MAX_TEAM_MAILS) { console.warn('team mail limit', subject); return; }
   bump_(k, 3600);
-  try { MailApp.sendEmail({to: prop_('NOTIFY_EMAIL') || TEAM_EMAIL, replyTo: replyTo, subject: subject.replace(/\s+/g, ' ').slice(0, 200), body: body}); }
+  try { MailApp.sendEmail({to: prop_('NOTIFY_EMAIL') || TEAM_EMAIL, cc: TEAM_CC, replyTo: replyTo, subject: subject.replace(/\s+/g, ' ').slice(0, 200), body: body}); }
   catch (e) { console.error('team mail', e); }
 }
 
@@ -468,7 +469,7 @@ function testConnection() {
 function testAccess() {
   const codes = centreCodes_();
   console.log('Centre codes: ' + Object.keys(codes).length + ' (' + Object.values(codes).join(', ') + ')');
-  console.log('Team emails go to: ' + (prop_('NOTIFY_EMAIL') || TEAM_EMAIL) + ' · emails left today: ' + MailApp.getRemainingDailyQuota());
+  console.log('Team emails go to: ' + (prop_('NOTIFY_EMAIL') || TEAM_EMAIL) + ', cc ' + TEAM_CC + ' · emails left today: ' + MailApp.getRemainingDailyQuota());
   const email = 'international@escolaeuropea.eu';
   console.log(email + ' has access: ' + isMember_(findContactByEmail_(email)));
   CacheService.getScriptCache().remove('library');

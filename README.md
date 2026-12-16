@@ -50,7 +50,7 @@ This protects the library list. The Drive files are shared "Anyone with the link
 1. script.google.com → New project → paste `apps-script/Code.gs`.
 2. Project settings → **Script properties**:
    - `CLIENTIFY_TOKEN` = Clientify API key (required)
-   - `NOTIFY_EMAIL` = who gets requests and approval emails (optional; default teachers@escolaeuropea.eu)
+   - `NOTIFY_EMAIL` = who gets requests and approval emails (optional; default teachers@escolaeuropea.eu). `TEAM_CC` in the code gets a copy
    - `SHEET_ID` = Google Sheet for a backup copy (optional, not used yet)
    - `CHIRON_PINS` = centre codes, one per Open Lab centre, e.g. `GENOVA-7K4M2Q=Università di Genova; ECAT-9T3XWP=Institut eCAT`. Separate with `;`, `,` or new lines. At least 6 characters; shorter ones are ignored. Spaces, hyphens and capitals do not matter. Never write real codes in this repository.
    - `MEMBERS_FOLDER_ID` = Drive folder of the members library (optional; defaults to "CHIRON – Members library"). Each subfolder is a category, in the order of its number (00, 01…). Folders named OLDS or marked "(antiguo)" are not shown. Files must be shared "Anyone with the link" so members can open them.
