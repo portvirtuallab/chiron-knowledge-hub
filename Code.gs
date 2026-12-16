@@ -15,6 +15,7 @@
  *   CHIRON_PINS       centre codes: one per Open Lab centre, e.g. GENOVA-7K4M2Q=Università di Genova; ECAT-9T3XWP=Institut eCAT
  *                     A teacher who registers with a centre code gets access at once. Codes under MIN_CENTRE_CODE characters are ignored.
  *   MEMBERS_FOLDER_ID (optional)  Drive folder of the members library (default below)
+ *   PROGRAMME_ID      (optional)  Google Sheet with the year programme shown in "Next sessions" (default below)
  *   TOKEN_SECRET      (automatic) created on first login, do not share
  *
  * Members area: access = the Clientify tag "chiron". A teacher signs in with their email and a 6-digit code sent to it.
@@ -49,6 +50,7 @@ const FIELDS = {
   topics:       'CHIRON – Topics of interest'   // text (new)
 };
 const MEMBERS_FOLDER_DEFAULT = '1_LNIzX8FxBup8eNVCVicJpOMuW81DfFx';   // "CHIRON – Members library"
+const PROGRAMME_DEFAULT = '1w8ZLDIdiGO3HbUm-pn62oMwoIbkyIFecwZ1mEtCDJKg';        // "Programme_CHIRON_2027"
 const SESSION_DAYS = 30;
 const TEAM_EMAIL = 'teachers@escolaeuropea.eu';          // used when NOTIFY_EMAIL is not set
 const TEAM_CC = 'international@escolaeuropea.eu';        // copy of every email to the team
@@ -77,6 +79,7 @@ function doPost(e) {
     if (d.action === 'code')    return json_(requestCode_(d));
     if (d.action === 'verify')  return json_(verifyCode_(d));
     if (d.action === 'library') return json_(library_(d));
+    if (d.action === 'programme') return json_(programme_());              // public: the sessions on the hub page
     if (d.action === 'approval') return json_(approvalInfo_(d.token));   // the hub page asks who is waiting
     if (d.action === 'approve')  return json_(approveByToken_(d.token)); // someone pressed Approve on the hub page
     if (d.action)               return json_({ok:false, error:'unknown action'});
@@ -338,8 +341,13 @@ function library_(d) {
   const items = [];
   const add = (f, category) => {
     const name = f.getName(), ext = (name.match(/\.([a-z0-9]+)$/i) || [,''])[1].toUpperCase();
-    items.push({category: category, title: name.replace(/\.[a-z0-9]+$/i, ''), kind: kindOf_(ext, f.getMimeType()),
-                url: f.getUrl(), size: f.getSize(), updated: f.getLastUpdated().toISOString()});
+    const item = {category: category, title: name.replace(/\.[a-z0-9]+$/i, ''), kind: kindOf_(ext, f.getMimeType()),
+                  url: f.getUrl(), size: f.getSize(), updated: f.getLastUpdated().toISOString()};
+    if (item.kind === 'Slides' && ext !== 'KEY') {                  // presentations are always offered as PDF: Google converts them
+      item.kind = 'PDF'; item.size = 0; item.converted = true;
+      item.url = 'https://docs.google.com/presentation/d/' + f.getId() + '/export/pdf';
+    }
+    items.push(item);
   };
   const top = root.getFiles(); while (top.hasNext()) add(top.next(), 'Library');
   const subs = root.getFolders();
@@ -352,9 +360,67 @@ function library_(d) {
   EXTRA_LINKS.forEach(l => {                                       // skipped when the folder already has a file with that title
     if (!items.some(i => i.category === l.category && i.title === l.title)) items.push(Object.assign({size:0, updated:''}, l));
   });
-  items.sort((a,b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
-  cache.put('library', JSON.stringify(items), 600);                // 10 min: new files show up within 10 minutes
-  return {ok:true, items: items};
+  const bare = i => i.category + '|' + i.title.replace(/^\d+\.\d+\s+/, '').toLowerCase();
+  const pdfs = items.filter(i => i.kind === 'PDF' && !i.converted).map(bare);
+  const list = items.filter(i => !i.converted || !pdfs.includes(bare(i)));   // the folder already has that presentation as PDF
+  list.sort((a,b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+  cache.put('library', JSON.stringify(list), 600);                 // 10 min: new files show up within 10 minutes
+  return {ok:true, items: list};
+}
+
+/* ============================ programme ============================ */
+
+const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+/** Reads the programme sheet. Columns are found by their heading (Mes, Fecha prevista, Sesión, Objetivo docente, Estado), in any order.
+    Only what the page shows is sent. "Confirmado" in Estado removes the "provisional" note; "Cancelado" hides the session. */
+function programme_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('programme');
+  if (hit) return JSON.parse(hit);
+  const ss = SpreadsheetApp.openById(prop_('PROGRAMME_ID') || PROGRAMME_DEFAULT), tz = ss.getSpreadsheetTimeZone();
+  const rows = ss.getSheets()[0].getDataRange().getValues();
+  const plain = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const head = rows.findIndex(r => r.some(c => plain(c) === 'mes') && r.some(c => plain(c) === 'sesion'));
+  if (head < 0) throw new Error('programme: headings not found');
+  const col = re => rows[head].findIndex(c => re.test(plain(c)));
+  const cMonth = col(/^mes$/), cDate = col(/^fecha/), cTitle = col(/^sesion$/), cGoal = col(/^objetivo/), cState = col(/^estado$/);
+  const year = Number((rows.slice(0, head).join(' ').match(/CHIRON (20\d\d)/) || [])[1]) || new Date().getFullYear();
+  const pad = n => String(n).padStart(2, '0');
+  const readDate = v => {
+    if (v instanceof Date) return Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+    const s = plain(v); let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?$/);
+    if (m && m[2] >= 1 && m[2] <= 12) return (m[3] || year) + '-' + pad(m[2]) + '-' + pad(m[1]);
+    m = s.match(/(\d{1,2}) (?:de )?([a-z]+)/);
+    return m && MONTHS_ES.indexOf(m[2]) >= 0 ? year + '-' + pad(MONTHS_ES.indexOf(m[2]) + 1) + '-' + pad(m[1]) : '';
+  };
+  const list = [];
+  let month = 0;
+  rows.slice(head + 1).forEach(r => {
+    month = MONTHS_ES.indexOf(plain(r[cMonth])) + 1 || month;       // merged month cells: only the first row has the name
+    const title = String(r[cTitle]).trim(), state = cState < 0 ? '' : plain(r[cState]);
+    if (!title || /^cancel/.test(state)) return;
+    const date = cDate < 0 ? '' : readDate(r[cDate]);
+    if (!date && !month) return;
+    list.push({title: title, goal: cGoal < 0 ? '' : String(r[cGoal]).trim(), date: date,
+               month: date ? date.slice(0, 7) : year + '-' + pad(month), confirmed: /^confirm/.test(state)});
+  });
+  const goals = toEnglish_(list.map(s => s.goal));
+  list.forEach((s, i) => { s.goal = goals[i]; });
+  list.sort((a,b) => a.month.localeCompare(b.month) || (a.date || '9').localeCompare(b.date || '9'));
+  const out = {ok:true, sessions: list};
+  cache.put('programme', JSON.stringify(out), 600);                // 10 min: changes in the sheet show up within 10 minutes
+  return out;
+}
+/** The sheet is written in Spanish and the page is in English. If the translation fails, the Spanish text is shown. */
+function toEnglish_(texts) {
+  const all = texts.join('\n'), cache = CacheService.getScriptCache(), k = key_('en', all), hit = cache.get(k);
+  if (hit) return JSON.parse(hit);
+  try {
+    const t = LanguageApp.translate(all, 'es', 'en').split('\n').map(s => s.trim());
+    if (t.length !== texts.length) return texts;
+    cache.put(k, JSON.stringify(t), 21600);
+    return t;
+  } catch (e) { console.warn('translate', e); return texts; }
 }
 
 function kindOf_(ext, mime) {
@@ -489,6 +555,8 @@ function testAccess() {
   CacheService.getScriptCache().remove('library');
   CacheService.getScriptCache().put(key_('member', email), '1', 60);
   const r = library_({token: sign_(email + '|' + (Date.now() + 60000))});
+  CacheService.getScriptCache().remove('programme');
+  console.log(programme_().sessions.map(s => `${s.date || s.month} | ${s.confirmed ? 'confirmed' : 'provisional'} | ${s.title} | ${s.goal}`).join('\n'));
   console.log(r.ok ? r.items.map(i => `${i.category} | ${i.kind} | ${i.title}`).join('\n') : r.error);
 }
 

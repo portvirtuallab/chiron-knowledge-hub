@@ -209,6 +209,17 @@ details.case:not([open]) summary i .c{display:none}
 .card p{margin:0 0 18px;color:var(--muted)}
 .ticks+.btn{margin-top:auto}
 .card .btn+.files{margin-top:26px}
+.cards.even{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:26px;align-items:start}
+.even .card{padding:28px 28px 10px}
+.even .card h4{font-size:30px;line-height:1.1;height:2.2em;margin-bottom:22px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.more{width:100%;margin-top:26px;border-top:1px solid var(--line)}
+.more summary,.more-none{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:54px;font-weight:700;font-size:14.5px}
+.more summary{cursor:pointer;color:var(--link)}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);margin-right:4px;transition:transform .15s}
+.more[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.more-none{color:var(--muted);font-weight:400}
+.more .files{padding-bottom:14px}
 .ticks{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:12px}
 .ticks li{padding-left:24px;position:relative}
 .ticks li::before{content:"";position:absolute;left:0;top:.45em;width:11px;height:11px;border-radius:0 7px 0 7px;background:var(--c)}
@@ -226,22 +237,25 @@ details.case:not([open]) summary i .c{display:none}
 .tile small{color:var(--muted);font-size:13px;margin-top:auto;padding-top:6px}
 @media (max-width:860px){.cards{grid-template-columns:minmax(0,1fr);gap:22px}.card{padding:26px 22px 28px}.lib-group{margin-top:48px}}
 .lib-msg{color:var(--muted);padding:20px 0}
-/* sessions: departures board */
-.board{border-top:2px solid var(--ink)}
-.dep{display:grid;grid-template-columns:110px minmax(0,1fr) 200px auto;gap:6px 24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
-.dep .when{font:900 44px/.85 var(--display);color:var(--ink)}
-.dep .when small{display:block;font-size:17px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin-top:4px}
-.dep h3{margin:0 0 4px;font-size:18px;line-height:1.3}
-.dep p{margin:0;color:var(--muted);font-size:14.5px}
-.dep .who{font-size:14px;color:var(--muted)}
-.dep .who b{display:block;color:var(--ink);font-weight:600}
-.stream{display:inline-block;font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--link)}
-.dep.tbc .when{color:var(--muted);font-size:30px}
-@media (max-width:860px){
-  .dep{grid-template-columns:76px minmax(0,1fr)}
-  .dep .when{font-size:36px}
-  .dep .who,.dep .act{grid-column:2}
-}
+/* sessions: the year, one card per month */
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:26px}
+.month{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:26px 28px 12px;--c:var(--amber)}
+.month:nth-child(4n+2){--c:var(--coral)}.month:nth-child(4n+3){--c:var(--cyan)}.month:nth-child(4n){--c:#f39c33}
+.month h3{font:800 38px/1 var(--display);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.month h3 small{font-size:20px;color:var(--muted)}
+.ses{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.ses:last-child{border-bottom:0}
+.ses .day{width:52px;height:56px;border-radius:12px;background:var(--quay);color:#fff;display:grid;place-items:center;align-content:center;font:800 28px/1 var(--display)}
+.ses .day small{font:600 11px/1.2 var(--text);margin-top:3px;color:#c8d6eb}
+.ses .day.tbc{background:transparent;border:1.5px dashed var(--line);color:var(--muted);font:700 12px/1.2 var(--text)}
+@media (prefers-color-scheme:dark){.ses .day:not(.tbc){background:var(--blue)}}
+.ses h4{margin:0 0 6px;font-size:17px;line-height:1.3}
+.ses p{margin:0;color:var(--muted);font-size:14.5px}
+.ses button{background:none;border:0;padding:0;margin-top:10px;color:var(--link);font-weight:700;font-size:14px;cursor:pointer}
+.year-more{margin-top:26px}
+.year-more summary{cursor:pointer;color:var(--link);font-weight:700;padding:12px 0;margin-bottom:10px}
+.year-foot{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:26px;color:var(--muted)}
+.year-foot p{margin:0}
 .pod{background:var(--quay);color:#fff;border-radius:16px;padding:40px;margin-top:30px}
 .pod h3{font:800 44px/.95 var(--display);margin:0 0 12px}
 .pod p{color:#c8d6eb;margin:0 0 30px;max-width:62ch}
@@ -489,9 +503,9 @@ dialog[open]{animation:pop .22s ease-out}
     <div class="wrap">
       <div class="head">
         <h2 id="sesTitle">Next sessions</h2>
-        <p>Two live activities a month. Every session leaves a recording or a resource here.</p>
+        <p>Two live activities a month, from January to December. Every session leaves a recording or a resource here.</p>
       </div>
-      <div class="board" id="board"></div>
+      <div id="board"><p class="lib-msg">Opening the programme…</p></div>
       <div class="recs">
         <div class="recs-head"><h3>Past sessions</h3><a class="btn btn-quiet btn-sm" href="#library">Recordings are in the library</a></div>
         <ul id="recList"></ul>
@@ -796,7 +810,8 @@ const RESOURCES = [
    summary:'Put three Incoterms on the board. Each group has two minutes to commit to who pays freight and insurance, then defends it. No setup, no login.'}
 ];
 
-/* Sessions: CHIRON plan Sep–Dec 2026. Past/upcoming is worked out from today. Put the recording link in video. */
+/* Sessions already held. The coming ones are read from the team's sheet Programme_CHIRON_2027 (see programme_ in Code.gs),
+   and move to Past sessions by themselves once their date has gone by. Put the recording link in video. */
 const EVENTS = [
   /* Webinars already held. Recordings are in the Members library (Drive folder "Recordings"), so video stays empty. */
   {id:'w1', date:'2025-12-12', title:'Webinar I: H1 import declaration', stream:'studio', hosts:'Alexander Ariza', summary:'How the H1 module strengthens understanding of EU import declarations and accuracy in customs procedures.', video:''},
@@ -814,7 +829,6 @@ const EVENTS = [
   {id:'e8', date:'2026-11-26', title:'Click & Cargo Academy and ERP foundations', stream:'studio', hosts:'CHIRON team', summary:'Click & Cargo Academy and how it fits within PVL and Open Lab.'},
   {id:'e9', date:'2026-11-30', end:'2026-12-02', title:'Training of Trainers', stream:'studio', hosts:'CHIRON team', summary:'Three days to run the CHIRON loop with confidence and train other teachers at your centre.'},
   {id:'e10', date:'2026-12-10', title:'CHIRON year review and teachers’ needs session', stream:'port', hosts:'CHIRON team', summary:'What we did in 2026, new resources, and your priorities for 2027.'},
-  {id:'e11', date:null, title:'AI for logistics educators', stream:'port', hosts:'Industry guests', summary:'AI-supported teaching for logistics. Date to be confirmed.'}
 ];
 const EXTRA_RECORDINGS = [{id:'v1', title:'Your first week with Open Lab', label:'Onboarding', video:''}];
 
@@ -879,28 +893,41 @@ function renderScene(){
 /* ======================================================================
    NEXT SESSION (hero) + SESSIONS BOARD
    ====================================================================== */
-const upcoming = () => EVENTS.filter(e => !isPast(e)).sort((a,b) => (a.date||'9999').localeCompare(b.date||'9999'));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+let PROGRAMME = null;                  // filled from the team's programme sheet
+function comingUp(){
+  const now = `${TODAY.getFullYear()}-${String(TODAY.getMonth()+1).padStart(2,'0')}`;
+  return (PROGRAMME || []).filter(s => s.date ? !isPast(s) : s.month >= now);
+}
+async function loadProgramme(){
+  renderBoard();                                                          // past sessions do not wait for the sheet
+  let r; try { r = await callHub({action:'programme'}); } catch(e){ r = {ok:false}; }
+  PROGRAMME = [];
+  if (r.ok && Array.isArray(r.sessions)){
+    PROGRAMME = r.sessions.map((s,i) => ({id:'p'+i, date:s.date || null, month:s.month, title:s.title, summary:s.goal || '', confirmed:s.confirmed}));
+    EVENTS.push(...PROGRAMME.filter(s => s.date));                        // calendar buttons and, later, Past sessions
+  }
+  renderNext(); renderBoard();
+}
 function renderNext(){
-  const ev = upcoming().find(e => e.date);
+  const ev = comingUp()[0];
   if (!ev){ $('#next').innerHTML = ''; return; }
-  const d = parseD(ev.date);
-  $('#next').innerHTML = `<div class="next-date">${d.getDate()}<span>${MON[d.getMonth()]}</span></div>
+  const d = parseD(ev.date), [y,m] = ev.month.split('-');
+  $('#next').innerHTML = `<div class="next-date">${d ? `${d.getDate()}<span>${MON[d.getMonth()]}</span>` : `${MON[m-1]}<span>${y}</span>`}</div>
     <span class="next-kicker">Next session</span>
     <span class="next-title">${esc(ev.title)}</span>
-    <span class="next-act"><button data-ics="${ev.id}">Add to my calendar</button></span>`;
+    <span class="next-act">${d ? `<button data-ics="${ev.id}">Add to my calendar</button>` : '<a href="#sessions" style="color:var(--amber);font-weight:700">See the programme</a>'}</span>`;
 }
 function renderBoard(){
-  const list = upcoming();
-  $('#board').innerHTML = list.map(ev => {
-    const d = parseD(ev.date), e = ev.end ? parseD(ev.end) : null;
-    const when = d ? `${d.getDate()}${e ? '–'+e.getDate() : ''}<small>${MON[(e||d).getMonth()]}</small>` : `Soon<small>Date TBC</small>`;
-    return `<article class="dep ${d?'':'tbc'}">
-      <div class="when">${when}</div>
-      <div><span class="stream">${STREAMS[ev.stream]}</span><h3>${esc(ev.title)}</h3><p>${esc(ev.summary)}</p></div>
-      <div class="who"><b>${esc(ev.hosts)}</b>${esc(longDate(ev))}</div>
-      <div class="act">${d ? `<button class="btn btn-quiet btn-sm" data-ics="${ev.id}">Add to calendar</button>` : `<button class="btn btn-quiet btn-sm" data-profile>Tell me when</button>`}</div>
-    </article>`;
-  }).join('') || `<div class="empty"><b>The next programme is being prepared</b>Create your profile and we will send it to you.</div>`;
+  const list = comingUp(), months = [...new Set(list.map(s => s.month))];
+  const ses = s => { const d = parseD(s.date);
+    return `<article class="ses"><div class="day ${d ? '' : 'tbc'}">${d ? `${d.getDate()}<small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small>` : 'TBC'}</div>
+      <div><h4>${esc(s.title)}</h4><p>${esc(s.summary)}</p>${d ? `<button data-ics="${s.id}">Add to calendar</button>` : ''}</div></article>`; };
+  const month = k => { const [y,m] = k.split('-'); return `<div class="month"><h3>${MONTHS[m-1]}<small>${y}</small></h3>${list.filter(s => s.month === k).map(ses).join('')}</div>`; };
+  if (PROGRAMME) $('#board').innerHTML = months.length ? `<div class="months">${months.slice(0,6).map(month).join('')}</div>
+    ${months.length > 6 ? `<details class="year-more"><summary>Show the rest of the year</summary><div class="months">${months.slice(6).map(month).join('')}</div></details>` : ''}
+    <div class="year-foot"><p>${list.some(s => !s.confirmed) ? 'The programme is provisional: sessions and dates may change.' : ''}</p><button class="btn btn-quiet btn-sm" data-profile>Get the dates by email</button></div>`
+    : '<div class="empty"><b>The next programme is being prepared</b>Create your profile and we will send it to you.</div>';
 
   const past = EVENTS.filter(isPast).sort((a,b) => b.date.localeCompare(a.date)).map(e => ({...e, label:longDate(e)})).concat(EXTRA_RECORDINGS);
   const row = v => `<li><b>${esc(v.title)}<small>${esc(v.label)}</small></b>${v.video ? `<a class="btn btn-quiet btn-sm" href="${esc(v.video)}" target="_blank" rel="noopener">Watch</a>` : ''}</li>`;
@@ -1160,18 +1187,22 @@ function renderLibrary(){
   const names = Object.keys(cats).sort((a,b) => a.localeCompare(b));      // the folder numbers (00, 01…) set the order
   const link = i => `href="${esc(i.url)}" target="_blank" rel="noopener"`;
   const isCard = c => /^\d/.test(c) && !/^00\b/.test(c) && !/podcast/i.test(c);
+  const order = [...new Set(LIB.map(i => i.category))].filter(isCard).sort((a,b) => a.localeCompare(b));   // 01, 02… without gaps
   const card = c => {
     const items = cats[c], date = [c, ...items.map(i => i.title)].map(s => (s.match(/\((?:\d+ )?(\p{L}+ \d{4})\)/u) || [])[1]).find(Boolean);
-    const video = items.find(i => i.kind === 'Video'), rest = items.filter(i => i !== video);
-    return `<article class="card"><div class="card-top"><span class="num" aria-hidden="true">${esc(c.match(/^\d+/)[0])}</span>${date ? `<span class="pill">${esc(date)}</span>` : ''}</div>
-      <h4>${esc(c.replace(/^\d+\s+/, '').replace(/\s*\([^)]*\d{4}\)\s*$/, ''))}</h4>
-      ${video ? `<a class="btn btn-go" ${link(video)}>Watch the recording</a>` : ''}
-      ${rest.length ? `<ul class="files">${rest.map(i => `<li><a ${link(i)}><span class="kind">${esc(i.kind === 'Web page' ? 'Web' : i.kind === 'Document' ? 'Doc' : i.kind)}</span><b>${esc(fileTitle(i))}</b><small>${fileSize(i.size)}</small></a></li>`).join('')}</ul>` : ''}</article>`;
+    const main = items.find(i => i.kind === 'Video') || items.find(i => fileTitle(i) === 'Slides') || items[0], rest = items.filter(i => i !== main);
+    const label = main.kind === 'Video' ? 'Watch the recording' : fileTitle(main) === 'Slides' ? 'Open the slides' : 'Open the ' + (main.kind === 'PDF' ? 'PDF' : main.kind.toLowerCase());
+    const name = c.replace(/^\d+\s+/, '').replace(/\s*\([^)]*\d{4}\)\s*$/, '');
+    return `<article class="card"><div class="card-top"><span class="num" aria-hidden="true">${String(order.indexOf(c)+1).padStart(2,'0')}</span>${date ? `<span class="pill">${esc(date)}</span>` : ''}</div>
+      <h4 title="${esc(name)}">${esc(name)}</h4>
+      <a class="btn btn-go" ${link(main)}>${esc(label)}</a>
+      ${rest.length ? `<details class="more" ${q ? 'open' : ''}><summary>${rest.length} more ${rest.length > 1 ? 'materials' : 'material'}</summary><ul class="files">${rest.map(i => `<li><a ${link(i)}><span class="kind">${esc(i.kind === 'Web page' ? 'Web' : i.kind === 'Document' ? 'Doc' : i.kind)}</span><b>${esc(fileTitle(i))}</b><small>${fileSize(i.size)}</small></a></li>`).join('')}</ul></details>`
+        : `<div class="more"><div class="more-none">${main.kind === 'Video' ? 'Recording only' : 'No more materials'}</div></div>`}</article>`;
   };
   const tiles = c => `<div class="lib-group"><h3>${esc(c.replace(/^\d+\s+/, ''))}</h3><div class="tiles">${cats[c].map(i => `<a class="tile" ${link(i)}><span class="kind">${esc(i.kind === 'Web page' ? 'Interactive' : i.kind)}</span><b>${esc(fileTitle(i))}</b><small>${fileSize(i.size) || 'Opens in a new tab'}</small></a>`).join('')}</div></div>`;
   const cards = names.filter(isCard);
   $('#libList').innerHTML = names.filter(c => /^00\b/.test(c)).map(tiles).join('')
-    + (cards.length ? `<div class="lib-group"><h3>Webinars and sessions</h3><div class="cards">${cards.map(card).join('')}</div></div>` : '')
+    + (cards.length ? `<div class="lib-group"><h3>Webinars and sessions</h3><div class="cards even">${cards.map(card).join('')}</div></div>` : '')
     + names.filter(c => !isCard(c) && !/^00\b/.test(c)).map(tiles).join('')
     || '<div class="empty" style="margin-top:36px"><b>Nothing found</b>Try another word or choose All.</div>';
 }
@@ -1265,7 +1296,7 @@ $('#nav').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(
    START
    ====================================================================== */
 memberUI(); loadLibrary(); openApproval();
-renderScene(); renderNext(); renderLoop(); renderFilters(); renderResources(); renderBoard(); renderStatic();
+renderScene(); renderLoop(); renderFilters(); renderResources(); loadProgramme(); renderStatic();
 </script>
 </body>
 </html>

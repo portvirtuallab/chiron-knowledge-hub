@@ -35,6 +35,11 @@ The page never holds the Clientify API key. Forms post to a Google Apps Script w
 - **Create your profile** → creates/updates the contact by email; tags `pvl-teacher`, `done-pvl-tot` when ticked, plus the access tags below; fields *Type of contact (new)*, *Center / University*, *CHIRON – Teaching areas*, *CHIRON – Show in directory*, *CHIRON – Topics of interest*; plus a note with the profile.
 - **Ask the CHIRON team** → tag `chiron-request`, a note with the request and an email to the team. It does not give access.
 
+### Next sessions and presentations
+
+- **Next sessions** is read from the Google Sheet `Programme_CHIRON_2027` (folder "Programa Chiron"). Columns: Mes, Fecha prevista, Sesión, Objetivo docente, Estado. Changes show up within 10 minutes. A date fills the day box and adds the calendar button; `Confirmado` in Estado means it is final; `Cancelado` hides the session. The goal is translated to English automatically. For another sheet, set `PROGRAMME_ID` in Script properties.
+- **Presentations** are always offered as PDF. If a folder has the same presentation as PDF and PowerPoint, only the PDF is listed; if it only has the PowerPoint, Google converts it when someone opens it.
+
 ### Who can open the Members library
 
 Access = the Clientify tag `chiron`. Teachers sign in with their email and a 6-digit code sent to it.
