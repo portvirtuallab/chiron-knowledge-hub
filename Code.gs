@@ -52,7 +52,7 @@ const MEMBERS_FOLDER_DEFAULT = '1_LNIzX8FxBup8eNVCVicJpOMuW81DfFx';   // "CHIRON
 const SESSION_DAYS = 30;
 const TEAM_EMAIL = 'teachers@escolaeuropea.eu';          // used when NOTIFY_EMAIL is not set
 const HUB_URL    = 'https://portvirtuallab.github.io/chiron-knowledge-hub/';
-const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwEemCn7_Ap-0O1F-hSqfQgz6KsuD-zFxQ79gN8-YlgGpwr8AbPQj5dVLn-mGp3UXnelA/exec';
+const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxUzDDNqI9FAH2CP-tb1TAHmf5BAFfeHC4PLDBxN6bb6og2bjhk4MLBMTbA9q5E3kzk/exec';
 const EMAIL_RE   = /^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/;       // no "|": it separates the parts of signed tokens
 
 /* Extra links that are not files in the folder (YouTube videos, big recordings). Add rows freely. */
