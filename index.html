@@ -664,7 +664,7 @@ const STEPS = [
   {k:'reflect',  t:'Reflect',  d:'The class compares decisions. The comparison is the lesson.'}
 ];
 const SCENARIOS = ['TT Circle','SDG Lines','SDG Airlines','DeCA Lab','Click & Cargo','Dispatcher PRO','PVL Game'];
-const TYPES = ['Case study','Activity','Template','Try it tomorrow'];
+const TYPES = ['Case study','Interactive','Activity','Template','Try it tomorrow'];
 const STREAMS = {port:'Port Logistics & Innovation', lab:'Learning & Teaching Lab', studio:'PVL Studio'};
 
 const CASE_TPL = [
@@ -696,8 +696,12 @@ const PATHWAY = [
   {t:'Certified Educator', d:'A recognised pathway we are exploring for the next stage.', soon:true}
 ];
 
-/* Resource library. status:'prep' = described, files being prepared (button asks the team). */
+/* Resource library. status:'prep' = described, files being prepared (button asks the team).
+   links:[{label,url}] = the resource is online: the dialog shows open buttons instead of "Ask for this resource". */
 const RESOURCES = [
+  {id:'r13', title:'Dispatcher PRO: guided dispatch practice', type:'Interactive', scenario:'Dispatcher PRO', langs:['EN','ES'], steps:['analyse','decide','simulate'], duration:'Online, no login',
+   summary:'Three delivery notes and five drivers. Students plan the shift, calculate driving times and assign the right driver before they play the simulator. Includes a worksheet. Created by Mar Monzó Granel.',
+   links:[{label:'Open in English', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/en/'},{label:'Abrir en español', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/'}]},
   {id:'r11', title:'One-page PVL case study template', type:'Template', scenario:'All scenarios', langs:['EN','ES'], steps:['analyse','decide','reflect'], duration:'15 min to fill in',
    summary:'The challenge from PVL in Practice, episode 1. Define only five things: learning objective, cargo or operation, information provided, one decision students must make and one question for the debrief.'},
   {id:'r1', title:'TT Circle in the classroom', type:'Case study', scenario:'TT Circle', langs:['EN','ES'], steps:['analyse','decide','simulate','justify','reflect'], duration:'8 min read',
@@ -931,7 +935,7 @@ function openResource(id){
       ${r.tpl ? `<h4>How the case is built</h4><dl>${r.tpl.map((t,i) => `<div><dt>${i+1}. ${CASE_TPL[i].t}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : ''}
       <div class="facts"><span>Duration <b>${esc(r.duration)}</b></span><span>Languages <b>${r.langs.join(', ')}</b></span><span>Loop steps <b>${STEPS.filter(s=>r.steps.includes(s.k)).map(s=>s.t).join(', ')}</b></span></div>
       <div class="acts">
-        <button class="btn btn-go" data-request="I would like to receive the resource “${esc(r.title)}”.">Ask for this resource</button>
+        ${r.links ? r.links.map((l,i) => `<a class="btn ${i ? 'btn-quiet' : 'btn-go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('') : `<button class="btn btn-go" data-request="I would like to receive the resource “${esc(r.title)}”.">Ask for this resource</button>`}
         <button class="btn btn-quiet" data-close>Close</button>
       </div>
     </div>`;
@@ -1042,7 +1046,7 @@ async function loadLibrary(){
   }
   const cats = {};
   r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
-  const order = ['Webinar slides','Teacher guides','Recordings'];
+  const order = ['Webinar slides','Teacher guides','Interactive activities','Recordings'];
   const names = Object.keys(cats).sort((a,b) => (order.indexOf(a)+99*(order.indexOf(a)<0)) - (order.indexOf(b)+99*(order.indexOf(b)<0)));
   const size = n => n ? (n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB') : '';
   $('#libBox').innerHTML = `<div class="lib-bar"><p>Signed in${SESSION.name ? ' as '+esc(SESSION.name) : ''}. ${r.items.length} items.</p><button class="btn btn-quiet btn-sm" id="signOut">Sign out</button></div>
