@@ -65,7 +65,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav a{color:#d6e1f2;text-decoration:none;font-weight:600;font-size:14.5px;padding:8px 12px;border-radius:999px}
 .nav a:hover{background:rgba(255,255,255,.08);color:#fff}
 .menu-btn{display:none;margin-left:auto;background:none;border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;cursor:pointer}
-@media (max-width:900px){
+@media (max-width:1180px){
   .nav{display:none;position:absolute;left:0;right:0;top:64px;background:var(--quay);flex-direction:column;padding:8px 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
   .nav.open{display:flex}
   .nav a{padding:12px 4px;font-size:16px;border-radius:0;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -190,14 +190,37 @@ details.case:not([open]) summary i .c{display:none}
 @media (max-width:760px){.lib-lock{grid-template-columns:1fr}}
 .lib-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:22px}
 .lib-bar p{margin:0;color:var(--muted)}
-.lib-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:30px}
-.lib-cat h3{font:800 30px/1 var(--display);margin:0 0 6px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.lib-cat ul{list-style:none;margin:0;padding:0}
-.lib-item{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.lib-item .badge{font:800 15px/1 var(--display);text-align:center;border-radius:6px;padding:7px 4px;color:#fff;background:var(--blue);letter-spacing:.02em}
-.lib-item .badge.PDF{background:var(--coral)}.lib-item .badge.Slides{background:#d98a0b}.lib-item .badge.Video{background:var(--quay)}.lib-item .badge.Web{background:var(--cyan)}
-.lib-item b{font-weight:600;line-height:1.35;display:block}
-.lib-item small{color:var(--muted);font-size:13px}
+.lib-group{margin-top:64px}
+.lib-group:first-child{margin-top:36px}
+.lib-group>h3{font:800 36px/1 var(--display);margin:0 0 24px}
+
+/* big cards: webinars in the library, podcast episodes */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+.card{--c:var(--amber);background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:16px;padding:32px 34px 34px;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.card:nth-child(3n+2){--c:var(--coral)}.card:nth-child(3n){--c:var(--cyan)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;margin-bottom:18px}
+.card .num{font:900 64px/.8 var(--display);color:var(--c)}
+.pill{font-size:13px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:6px 13px;color:var(--muted);white-space:nowrap}
+.card h4{font:800 32px/1.05 var(--display);margin:0 0 20px;overflow-wrap:anywhere}
+.card p{margin:0 0 18px;color:var(--muted)}
+.ticks+.btn{margin-top:auto}
+.card .btn+.files{margin-top:26px}
+.ticks{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:12px}
+.ticks li{padding-left:24px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.45em;width:11px;height:11px;border-radius:0 7px 0 7px;background:var(--c)}
+.files{list-style:none;margin:0;padding:0;width:100%}
+.files a{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.files li:last-child a{padding-bottom:0}
+.files a:hover b{color:var(--link)}
+.files b{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.files small{color:var(--muted);font-size:13px;white-space:nowrap}
+.files .kind,.tile .kind{font-size:13px;font-weight:700;color:var(--link)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:22px}
+.tile{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px 26px;color:inherit;text-decoration:none;transition:border-color .15s}
+.tile:hover{border-color:var(--cyan)}
+.tile b{font-size:18px;line-height:1.35}
+.tile small{color:var(--muted);font-size:13px;margin-top:auto;padding-top:6px}
+@media (max-width:860px){.cards{grid-template-columns:minmax(0,1fr);gap:22px}.card{padding:26px 22px 28px}.lib-group{margin-top:48px}}
 .lib-msg{color:var(--muted);padding:20px 0}
 /* sessions: departures board */
 .board{border-top:2px solid var(--ink)}
@@ -215,23 +238,27 @@ details.case:not([open]) summary i .c{display:none}
   .dep .when{font-size:36px}
   .dep .who,.dep .act{grid-column:2}
 }
-.sessions-extra{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;margin-top:48px}
-@media (max-width:900px){.sessions-extra{grid-template-columns:1fr}}
-.pod{background:var(--quay);color:#fff;border-radius:16px;padding:28px;position:relative;overflow:hidden}
-.pod h3{font:800 44px/.95 var(--display);margin:0 0 6px}
-.pod .ep{color:var(--amber);font-weight:700;font-size:14px;margin:0 0 14px}
-.pod p{color:#c8d6eb;margin:0 0 16px;max-width:52ch}
-.pod ol{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:8px}
-.pod li{display:grid;grid-template-columns:1fr auto;gap:12px;font-size:14.5px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:8px}
-.pod li span{color:#a9bbd8}
-.pod .hosts{font-size:14px;color:#c8d6eb;margin:0 0 18px}
-.recs h3{font:800 32px/1 var(--display);margin:0 0 12px}
-.recs ul{list-style:none;margin:0;padding:0}
-.recs li{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.pod{background:var(--quay);color:#fff;border-radius:16px;padding:40px;margin-top:30px}
+.pod h3{font:800 44px/.95 var(--display);margin:0 0 12px}
+.pod p{color:#c8d6eb;margin:0 0 30px;max-width:62ch}
+.pod ol{margin:0 0 32px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:22px}
+.pod li{border-top:4px solid var(--amber);padding-top:14px;font-weight:600;line-height:1.35}
+.pod li span{display:block;color:#a9bbd8;font-size:14px;font-weight:400;margin-top:6px}
+.pod-foot{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+.pod-foot p{margin:0;font-size:14.5px}
+@media (max-width:860px){.pod{padding:28px 22px}.pod ol{grid-template-columns:1fr;gap:16px}}
+.next-eps{margin-top:26px}
+.next-eps summary,.recs details summary{cursor:pointer;color:var(--link);font-weight:700;font-size:14.5px;padding:12px 0}
+.next-eps ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 36px}
+.next-eps li{padding:14px 0;border-bottom:1px solid var(--line)}
+.recs{margin-top:64px}
+.recs-head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.recs h3{font:800 36px/1 var(--display);margin:0}
+.recs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.recs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
 .recs li b{font-weight:600;line-height:1.35}
-.recs li small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:2px}
-.recs .more{margin-top:14px;color:var(--muted);font-size:14.5px}
-.recs details summary{cursor:pointer;color:var(--link);font-weight:700;font-size:14.5px;padding:12px 0}
+.recs li small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:4px}
+@media (max-width:760px){.recs ul{grid-template-columns:minmax(0,1fr)}}
 
 /* voices */
 .voices{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:84px;padding:64px 0}
@@ -363,6 +390,7 @@ dialog[open]{animation:pop .22s ease-out}
       <a href="#method">Method</a>
       <a href="#resources">Resources</a>
       <a href="#sessions">Sessions</a>
+      <a href="#podcast">Podcast</a>
       <a href="#library">Library</a>
       <a href="#community">Community</a>
     </nav>
@@ -459,24 +487,32 @@ dialog[open]{animation:pop .22s ease-out}
         <p>Two live activities a month. Every session leaves a recording or a resource here.</p>
       </div>
       <div class="board" id="board"></div>
-      <div class="sessions-extra">
-        <article class="pod">
-          <h3>PVL in Practice</h3>
-          <p class="ep">Episode 1: How to build your first PVL case study</p>
-          <p>A 20 to 25 minute video podcast. We build an activity together with real cases from recent courses, and you leave with something to use the next day.</p>
-          <ol id="podFormat"></ol>
-          <p class="hosts">With Mar, Orlando and Valeria. In English, subtitled when a guest speaks another language.</p>
-          <button class="btn btn-go btn-sm" data-request="Question or topic for PVL in Practice: ">Suggest a topic</button>
-        </article>
-        <div class="recs">
-          <h3>Recordings</h3>
-          <ul id="recList"></ul>
-          <details>
-            <summary>Coming next in PVL in Practice</summary>
-            <ul id="nextEps"></ul>
-          </details>
-        </div>
+      <div class="recs">
+        <div class="recs-head"><h3>Past sessions</h3><a class="btn btn-quiet btn-sm" href="#library">Recordings are in the library</a></div>
+        <ul id="recList"></ul>
+        <details id="recMore"><summary>Show earlier sessions</summary><ul id="recOld"></ul></details>
       </div>
+    </div>
+  </section>
+
+  <!-- PODCAST -->
+  <section class="block" id="podcast" aria-labelledby="podTitle">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="podTitle">Podcast</h2>
+        <p>Conversations from the CHIRON team on bringing hands-on Port Virtual Lab exercises into your lessons.</p>
+      </div>
+      <div class="cards" id="podEps"></div>
+      <article class="pod">
+        <h3>PVL in Practice</h3>
+        <p>A 20 to 25 minute video podcast. We build an activity together with real cases from recent courses, and you leave with something to use the next day. Episode 1: How to build your first PVL case study.</p>
+        <ol id="podFormat"></ol>
+        <div class="pod-foot">
+          <p>With Mar, Orlando and Valeria. In English, subtitled when a guest speaks another language.</p>
+          <button class="btn btn-go btn-sm" data-request="Question or topic for PVL in Practice: ">Suggest a topic</button>
+        </div>
+      </article>
+      <details class="next-eps"><summary>Coming next in PVL in Practice</summary><ul id="nextEps"></ul></details>
     </div>
   </section>
 
@@ -698,6 +734,14 @@ const CASE_TPL = [
   {t:'Assessment', d:'How you grade the decision, the justification and the reflection.'}
 ];
 
+/* Podcast episodes. Leave video empty until the episode is out: the card then says "Coming soon". */
+const PODCAST = [
+  {title:'Bringing practice into the classroom', date:'4 December 2026', text:'We introduce CHIRON and talk through how to turn Port Virtual Lab tools into practical exercises your students can do in class.',
+   points:['What CHIRON is and who it is for','Why hands-on exercises change the way students learn','How PVL tools fit into an everyday lesson'],
+   video:'https://drive.google.com/file/d/12tDzZq4aARjJikhUshnxfqJDafuEAh79/view?usp=sharing'},
+  {title:'From idea to activity', date:'', text:'The conversation continues. We go deeper into putting practical exercises with PVL tools to work in your own classes.',
+   points:['Planning a practical session step by step','Tips from the CHIRON team and collaborators','Ideas you can try with your students right away'], video:''}
+];
 const POD_FORMAT = [['What’s happening in PVL','3 min'],['Question of the month','2 min'],['Let’s build it together','12–15 min'],['Add one more layer','3 min'],['Try it tomorrow','2 min']];
 const NEXT_EPISODES = [
   'How to run a good debrief after a simulation',
@@ -854,10 +898,15 @@ function renderBoard(){
   }).join('') || `<div class="empty"><b>The next programme is being prepared</b>Create your profile and we will send it to you.</div>`;
 
   const past = EVENTS.filter(isPast).sort((a,b) => b.date.localeCompare(a.date)).map(e => ({...e, label:longDate(e)})).concat(EXTRA_RECORDINGS);
-  $('#recList').innerHTML = past.map(v => `<li><b>${esc(v.title)}<small>${esc(v.label)}</small></b>
-    ${v.video ? `<a class="btn btn-quiet btn-sm" href="${esc(v.video)}" target="_blank" rel="noopener">Watch</a>` : `<a class="btn btn-quiet btn-sm" href="#library">Library</a>`}</li>`).join('');
+  const row = v => `<li><b>${esc(v.title)}<small>${esc(v.label)}</small></b>${v.video ? `<a class="btn btn-quiet btn-sm" href="${esc(v.video)}" target="_blank" rel="noopener">Watch</a>` : ''}</li>`;
+  $('#recList').innerHTML = past.slice(0,6).map(row).join('');
+  $('#recOld').innerHTML = past.slice(6).map(row).join(''); $('#recMore').hidden = past.length <= 6;
+  $('#podEps').innerHTML = PODCAST.map((p,n) => `<article class="card">
+    <div class="card-top"><span class="num" aria-hidden="true">${String(n+1).padStart(2,'0')}</span><span class="pill">${esc(p.video ? p.date : 'Coming soon')}</span></div>
+    <h4>${esc(p.title)}</h4><p>${esc(p.text)}</p><ul class="ticks">${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${p.video ? `<a class="btn btn-go" href="${esc(p.video)}" target="_blank" rel="noopener">Watch episode ${n+1}</a>` : ''}</article>`).join('');
   $('#podFormat').innerHTML = POD_FORMAT.map(([t,m]) => `<li>${t}<span>${m}</span></li>`).join('');
-  $('#nextEps').innerHTML = NEXT_EPISODES.map(t => `<li><b>${esc(t)}</b><span></span></li>`).join('');
+  $('#nextEps').innerHTML = NEXT_EPISODES.map(t => `<li>${esc(t)}</li>`).join('');
 }
 
 /* .ics download: a real calendar entry */
@@ -1076,17 +1125,50 @@ async function loadLibrary(){
     if (r.error === 'no_access'){ store.clear(); SESSION = null; memberUI(); renderLock(); toast('This email no longer has access. Write to ' + CONTACT_EMAIL + ' if you think this is a mistake.'); return; }
     $('#libBox').innerHTML = '<p class="lib-msg">We could not open the library right now. Please try again in a minute.</p>'; return;
   }
-  r.items.sort((a,b) => a.title.localeCompare(b.title));
-  const cats = {};
-  r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
-  const names = Object.keys(cats).sort((a,b) => a.localeCompare(b));      // the folder numbers (00, 01…) set the order
-  const size = n => n ? (n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB') : '';
-  $('#libBox').innerHTML = `<div class="lib-bar"><p>Signed in${SESSION.name ? ' as '+esc(SESSION.name) : ''}. ${r.items.length} items.</p><button class="btn btn-quiet btn-sm" id="signOut">Sign out</button></div>
-    <div class="lib-cats">${names.map(c => `<div class="lib-cat"><h3>${esc(c.replace(/^\d+\s+/, ''))}</h3><ul>${cats[c].map(i => `<li class="lib-item">
-      <span class="badge ${esc(i.kind.split(' ')[0])}">${esc(i.kind === 'Web page' ? 'Web' : i.kind === 'Document' ? 'Doc' : i.kind)}</span>
-      <span><b>${esc(i.title)}</b><small>${[size(i.size), i.updated ? new Date(i.updated).toLocaleDateString('en-GB',{month:'short',year:'numeric'}) : ''].filter(Boolean).join(', ')}</small></span>
-      <a class="btn btn-quiet btn-sm" href="${esc(i.url)}" target="_blank" rel="noopener">Open</a></li>`).join('')}</ul></div>`).join('')}</div>`;
+  LIB = r.items.sort((a,b) => a.title.localeCompare(b.title)); libKind = '';
+  const kinds = [...new Set(LIB.map(i => i.kind))].sort();
+  $('#libBox').innerHTML = `<div class="lib-bar"><p>Signed in${SESSION.name ? ' as '+esc(SESSION.name) : ''}. ${LIB.length} items.</p><button class="btn btn-quiet btn-sm" id="signOut">Sign out</button></div>
+    <div class="tools"><label class="search"><span class="sr">Search the library</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="libQ" type="search" placeholder="Search the library: insurance, BOMB…"></label>
+      <div class="chips" role="group" aria-label="Type of file">${['', ...kinds].map(k => `<button class="chip" data-libkind="${esc(k)}" aria-pressed="${!k}">${esc(KIND_LABEL[k] || k)}</button>`).join('')}</div></div>
+    <div id="libList" aria-live="polite"></div>`;
   $('#signOut').onclick = () => { store.clear(); SESSION = null; memberUI(); renderLock(); toast('Signed out'); };
+  $('#libQ').oninput = renderLibrary;
+  $('#libBox').querySelectorAll('[data-libkind]').forEach(b => b.onclick = () => {
+    libKind = b.dataset.libkind; $('#libBox').querySelectorAll('[data-libkind]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderLibrary(); });
+  renderLibrary();
+}
+let LIB = [], libKind = '';
+const KIND_LABEL = {'':'All', Video:'Recordings', 'Web page':'Interactive', Document:'Documents'};
+const squash = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const fileSize = n => n ? (n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB') : '';
+/* "04.3 TT Circle – Recording" inside the TT Circle card reads just "Recording" */
+function fileTitle(i){
+  const s = i.title.replace(/^\d+\.\d+\s+/, ''), cut = s.indexOf(' – ');
+  return cut > 0 && squash(i.category).includes(squash(s.slice(0, cut))) ? s.slice(cut + 3) : s;
+}
+/* Drive folders become the page: 00 = start here, 01–98 = one card per webinar, podcast and the rest = tiles */
+function renderLibrary(){
+  const q = squash($('#libQ').value), cats = {};
+  LIB.filter(i => (!libKind || i.kind === libKind) && (!q || squash(i.category + i.title).includes(q))).forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
+  const names = Object.keys(cats).sort((a,b) => a.localeCompare(b));      // the folder numbers (00, 01…) set the order
+  const link = i => `href="${esc(i.url)}" target="_blank" rel="noopener"`;
+  const isCard = c => /^\d/.test(c) && !/^00\b/.test(c) && !/podcast/i.test(c);
+  const card = c => {
+    const items = cats[c], date = [c, ...items.map(i => i.title)].map(s => (s.match(/\((?:\d+ )?(\p{L}+ \d{4})\)/u) || [])[1]).find(Boolean);
+    const video = items.find(i => i.kind === 'Video'), rest = items.filter(i => i !== video);
+    return `<article class="card"><div class="card-top"><span class="num" aria-hidden="true">${esc(c.match(/^\d+/)[0])}</span>${date ? `<span class="pill">${esc(date)}</span>` : ''}</div>
+      <h4>${esc(c.replace(/^\d+\s+/, '').replace(/\s*\([^)]*\d{4}\)\s*$/, ''))}</h4>
+      ${video ? `<a class="btn btn-go" ${link(video)}>Watch the recording</a>` : ''}
+      ${rest.length ? `<ul class="files">${rest.map(i => `<li><a ${link(i)}><span class="kind">${esc(i.kind === 'Web page' ? 'Web' : i.kind === 'Document' ? 'Doc' : i.kind)}</span><b>${esc(fileTitle(i))}</b><small>${fileSize(i.size)}</small></a></li>`).join('')}</ul>` : ''}</article>`;
+  };
+  const tiles = c => `<div class="lib-group"><h3>${esc(c.replace(/^\d+\s+/, ''))}</h3><div class="tiles">${cats[c].map(i => `<a class="tile" ${link(i)}><span class="kind">${esc(i.kind === 'Web page' ? 'Interactive' : i.kind)}</span><b>${esc(fileTitle(i))}</b><small>${fileSize(i.size) || 'Opens in a new tab'}</small></a>`).join('')}</div></div>`;
+  const cards = names.filter(isCard);
+  $('#libList').innerHTML = names.filter(c => /^00\b/.test(c)).map(tiles).join('')
+    + (cards.length ? `<div class="lib-group"><h3>Webinars and sessions</h3><div class="cards">${cards.map(card).join('')}</div></div>` : '')
+    + names.filter(c => !isCard(c) && !/^00\b/.test(c)).map(tiles).join('')
+    || '<div class="empty" style="margin-top:36px"><b>Nothing found</b>Try another word or choose All.</div>';
 }
 let codeEmail = '';                    // set while we wait for the code
 function loginStep(email, isNew){
