@@ -77,6 +77,8 @@ function doPost(e) {
     if (d.action === 'code')    return json_(requestCode_(d));
     if (d.action === 'verify')  return json_(verifyCode_(d));
     if (d.action === 'library') return json_(library_(d));
+    if (d.action === 'approval') return json_(approvalInfo_(d.token));   // the hub page asks who is waiting
+    if (d.action === 'approve')  return json_(approveByToken_(d.token)); // someone pressed Approve on the hub page
     if (d.action)               return json_({ok:false, error:'unknown action'});
     if (d.website) return json_({ok:true});                       // honeypot: bots fill it, people don't
     if (!EMAIL_RE.test(String(d.email || '').trim())) return json_({ok:false, error:'invalid email'});
@@ -182,9 +184,9 @@ function register_(d) {
   }
   if (!isMember_(getContact_(id))) {
     addTag_(id, TAGS.pending);
-    const link = WEBAPP_URL + '?approve=' + encodeURIComponent(sign_(['approve', id, d.email, Date.now() + APPROVE_DAYS * 864e5].join('|')));
+    const link = HUB_URL + '#approve=' + encodeURIComponent(sign_(['approve', id, d.email, Date.now() + APPROVE_DAYS * 864e5].join('|')));
     mailTeam_(`CHIRON: approve ${d.name}?`,
-      `${d.name} <${d.email}> registered in the CHIRON Knowledge Hub without a centre code.\n\n` +
+      `${d.name} <${d.email}> registered in the CHIRON Knowledge Hub and is waiting for approval.\n\n` +
       `Centre: ${d.centre || '-'}\nCountry: ${d.country || '-'}\nSays their centre has Open Lab: ${[].concat(d.pvl || []).includes('Open Lab') ? 'yes' : 'no'}\n\n` +
       `To give access, open this link and press Approve (valid ${APPROVE_DAYS} days):\n${link}\n\nTo refuse, do nothing.`, d.email);
   }
@@ -263,8 +265,9 @@ function grant_(contact, centre) {
   removeTag_(contact.id, TAGS.pending);
 }
 
-/* Approval link in the team's email. Opening it only shows a page: access is given when someone presses the button,
-   because mail scanners open links by themselves. */
+/* Approval link in the team's email. Opening it only shows who is waiting: access is given when someone presses the button,
+   because mail scanners open links by themselves. The link opens the hub page, not this script: Google shows
+   "file cannot be opened" on script links when the browser is signed in to several Google accounts. */
 function readApproval_(token) {
   const p = readSigned_(token);
   if (!p || p.length !== 4 || p[0] !== 'approve' || !(Number(p[3]) > Date.now())) return null;
@@ -278,16 +281,27 @@ function approvalPage_(token) {
   if (isMember_(c)) return page_('Already approved', who);
   return page_('Give access to CHIRON?', who + `<form method="post" action="${WEBAPP_URL}" target="_top"><input type="hidden" name="approve" value="${html_(token)}"><button>Approve</button></form>`);
 }
-function approve_(token) {
+function approvalInfo_(token) {
   const a = readApproval_(token);
-  if (!a) return page_('This link is not valid', '<p>It may have expired.</p>');
+  if (!a) return {ok:false, error:'bad_link'};
+  const c = getContact_(a.id);
+  return {ok:true, name:((c.first_name || '') + ' ' + (c.last_name || '')).trim(), email:a.email, approved:isMember_(c)};
+}
+function approveByToken_(token) {
+  const a = readApproval_(token);
+  if (!a) return {ok:false, error:'bad_link'};
   const c = getContact_(a.id);
   if (!isMember_(c)) {
     grant_(c, '');
     MailApp.sendEmail({to: a.email, name: 'CHIRON – Port Virtual Lab', replyTo: TEAM_EMAIL, subject: 'You now have access to the CHIRON library',
       body: `Hello${c.first_name ? ' ' + c.first_name : ''},\n\nYour access to the CHIRON members library is ready. Open the page below, press Members and write this email address. We will send you a code to sign in.\n\n${HUB_URL}\n\nThe CHIRON team`});
   }
-  return page_('Access given', `<p>${html_(a.email)} can now open the CHIRON library. We have sent them an email.</p>`);
+  return {ok:true, email:a.email};
+}
+function approve_(token) {
+  const r = approveByToken_(token);
+  if (!r.ok) return page_('This link is not valid', '<p>It may have expired.</p>');
+  return page_('Access given', `<p>${html_(r.email)} can now open the CHIRON library. We have sent them an email.</p>`);
 }
 function page_(title, body) {
   return HtmlService.createHtmlOutput(`<style>body{font:17px/1.5 system-ui,sans-serif;color:#0b2d63;max-width:520px;margin:12vh auto;padding:0 20px}button{font:inherit;font-weight:700;background:#e84e1b;color:#fff;border:0;border-radius:99px;padding:12px 28px;cursor:pointer}</style><h1>${html_(title)}</h1>${body}`)

@@ -655,6 +655,18 @@ dialog[open]{animation:pop .22s ease-out}
   </div>
 </dialog>
 
+<!-- Approve a teacher (link in the team's email) -->
+<dialog id="okDlg" aria-labelledby="okTitle">
+  <div class="dlg">
+    <button class="x" data-close aria-label="Close">×</button>
+    <div style="display:grid;gap:18px">
+      <h2 id="okTitle" style="font:800 38px/1 var(--display);margin:0;padding-right:44px"></h2>
+      <p class="intro" id="okText" role="status" style="margin:0;overflow-wrap:anywhere"></p>
+      <div><button class="btn btn-go" type="button" id="okBtn" hidden>Approve</button></div>
+    </div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1128,6 +1140,32 @@ $('#loginForm').addEventListener('submit', async e => {
   toast('Welcome' + (r.name ? ', ' + r.name : '') + '. The library is open.');
 });
 
+/* Approve a teacher: the team's email links to #approve=… Opening it changes nothing; the button gives access. */
+let approveToken = '';
+function approvalStep(title, text, button){ $('#okTitle').textContent = title; $('#okText').textContent = text; $('#okBtn').hidden = !button; }
+async function openApproval(){
+  const m = location.hash.match(/^#approve=(.+)$/);
+  if (!m) return;
+  try { approveToken = decodeURIComponent(m[1]); } catch(e){ approveToken = m[1]; }
+  history.replaceState(null, '', location.pathname + location.search);
+  approvalStep('One moment…', 'Looking up this teacher.', false);
+  if (!$('#okDlg').open) $('#okDlg').showModal();
+  let r; try { r = await callHub({action:'approval', token:approveToken}); } catch(e){ r = {ok:false, error:'network'}; }
+  if (!r.ok) return approvalStep(r.error === 'bad_link' ? 'This link is not valid' : 'Something went wrong',
+    r.error === 'bad_link' ? 'It may have expired. You can still give access by adding the tag “chiron” to the contact in Clientify.' : 'We could not look up this teacher right now. Open the link from the email again in a minute.', false);
+  const who = (r.name ? r.name + ' · ' : '') + r.email;
+  if (r.approved) approvalStep('Already approved', who, false); else approvalStep('Give access to CHIRON?', who, true);
+}
+$('#okBtn').addEventListener('click', async () => {
+  const b = $('#okBtn'); b.disabled = true; b.textContent = 'Approving…';
+  let r; try { r = await callHub({action:'approve', token:approveToken}); } catch(e){ r = {ok:false}; }
+  b.disabled = false; b.textContent = 'Approve';
+  if (r.ok) approvalStep('Access given', r.email + ' can now open the CHIRON library. We have sent them an email.', false);
+  else $('#okText').textContent = 'It did not work. Please press Approve again in a minute.';
+});
+$('#okDlg').addEventListener('click', e => { if (e.target === $('#okDlg') || e.target.closest('[data-close]')) $('#okDlg').close(); });
+window.addEventListener('hashchange', openApproval);
+
 /* Calendar buttons */
 document.addEventListener('click', e => { const b = e.target.closest('[data-ics]'); if (b) downloadIcs(b.dataset.ics); });
 
@@ -1139,7 +1177,7 @@ $('#nav').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(
 /* ======================================================================
    START
    ====================================================================== */
-memberUI(); loadLibrary();
+memberUI(); loadLibrary(); openApproval();
 renderScene(); renderNext(); renderLoop(); renderFilters(); renderResources(); renderBoard(); renderStatic();
 </script>
 </body>
