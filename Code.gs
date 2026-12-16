@@ -11,13 +11,16 @@
  * Project settings → Script properties:
  *   CLIENTIFY_TOKEN   (required)  your Clientify API key
  *   SHEET_ID          (optional)  ID of a Google Sheet for a backup copy
- *   NOTIFY_EMAIL      (optional)  e.g. teachers@escolaeuropea.eu – gets an email for every "support" request
- *   CHIRON_PINS       (required for the members area)  one PIN per centre, e.g. 1234=Escola Europea; 5678=Università di Genova
- *                     (the older single CHIRON_PIN still works too)
+ *   NOTIFY_EMAIL      (optional)  who gets support requests and "approve this teacher" emails (default: TEAM_EMAIL below)
+ *   CHIRON_PINS       centre codes: one per Open Lab centre, e.g. GENOVA-7K4M2Q=Università di Genova; ECAT-9T3XWP=Institut eCAT
+ *                     A teacher who registers with a centre code gets access at once. Codes under MIN_CENTRE_CODE characters are ignored.
  *   MEMBERS_FOLDER_ID (optional)  Drive folder of the members library (default below)
  *   TOKEN_SECRET      (automatic) created on first login, do not share
  *
- * Members area: a teacher signs in with the CHIRON PIN + the email registered in Clientify.
+ * Members area: access = the Clientify tag "chiron". A teacher signs in with their email and a 6-digit code sent to it.
+ *   Register with a centre code  → email confirmed with the 6-digit code → tags "chiron" + "open lab" added automatically.
+ *   Register without one         → tag "chiron-pending"; the team gets an email with a link to approve.
+ *   To give or remove access by hand: add or remove the tag "chiron" in Clientify (takes effect within 10 minutes).
  * The library is read live from the Drive folder: each subfolder is a category, each file a resource.
  * Adding a file to the folder publishes it; no code changes needed.
  */
@@ -26,8 +29,9 @@ const CLIENTIFY_API = 'https://api.clientify.net/v1';
 
 /* Existing Clientify tags and fields (checked 5 Nov 2026). Change names here if Valeria renames anything. */
 const TAGS = {
-  member:   'chiron',          // every CHIRON profile
-  openLab:  'open lab',        // "My centre has an Open Lab licence"
+  member:   'chiron',          // HAS ACCESS to the members library. Only added with a centre code, by approval, or by hand
+  pending:  'chiron-pending',  // registered without a centre code, waiting for approval
+  openLab:  'open lab',        // added when the teacher registers with a centre code
   active:   'pvl-teacher',     // "I use PVL with students this year"
   tot:      'done-pvl-tot',    // "I completed the Training of Trainers" (alternative existing tag: pvltotcompleted)
   request:  'chiron-request'   // "Ask the CHIRON team" form (new tag, created on first use)
@@ -45,6 +49,10 @@ const FIELDS = {
 };
 const MEMBERS_FOLDER_DEFAULT = '1_LNIzX8FxBup8eNVCVicJpOMuW81DfFx';   // "CHIRON – Members library"
 const SESSION_DAYS = 30;
+const TEAM_EMAIL = 'teachers@escolaeuropea.eu';          // used when NOTIFY_EMAIL is not set
+const HUB_URL    = 'https://portvirtuallab.github.io/chiron-knowledge-hub/';
+const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwEemCn7_Ap-0O1F-hSqfQgz6KsuD-zFxQ79gN8-YlgGpwr8AbPQj5dVLn-mGp3UXnelA/exec';
+const EMAIL_RE   = /^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/;       // no "|": it separates the parts of signed tokens
 
 /* Extra links that are not files in the folder (YouTube videos, big recordings). Add rows freely. */
 const EXTRA_LINKS = [
@@ -62,30 +70,34 @@ const LANG_MAP = {'English':'English','Español':'Spanish','Català':'Spanish','
 
 function doPost(e) {
   try {
+    if (e.parameter && e.parameter.approve) return approve_(e.parameter.approve);   // button on the approval page
     const d = JSON.parse(e.postData.contents || '{}');
-    if (d.action === 'login')   return json_(login_(d));
+    if (d.action === 'code')    return json_(requestCode_(d));
+    if (d.action === 'verify')  return json_(verifyCode_(d));
     if (d.action === 'library') return json_(library_(d));
+    if (d.action)               return json_({ok:false, error:'unknown action'});
     if (d.website) return json_({ok:true});                       // honeypot: bots fill it, people don't
-    if (!d.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return json_({ok:false, error:'invalid email'});
+    if (!EMAIL_RE.test(String(d.email || '').trim())) return json_({ok:false, error:'invalid email'});
     if (!d.privacy) return json_({ok:false, error:'privacy not accepted'});
 
-    backup_(d);
-    const id = d.form === 'support' ? handleSupport_(d) : handleProfile_(d);
-    return json_({ok:true, id:id});
+    if (d.form === 'support') { backup_(d); handleSupport_(d); return json_({ok:true}); }
+    return json_(register_(d));
   } catch (err) {
     console.error(err);
     return json_({ok:false, error:String(err.message || err)});
   }
 }
 
-function doGet() { return json_({ok:true, service:'CHIRON → Clientify'}); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.approve) return approvalPage_(e.parameter.approve);
+  return json_({ok:true, service:'CHIRON → Clientify', version:'email-access'});
+}
 
 /* ============================ handlers ============================ */
 
 function handleProfile_(d) {
   const pvl = [].concat(d.pvl || []);
   const cf = [
-    {field: FIELDS.pvlCategory, value: pvl.includes('Open Lab') ? 'Chiron,Open Lab' : 'Chiron'},
     {field: FIELDS.contactType, value: 'Teacher'},
     {field: FIELDS.centre,      value: d.centre || ''},
     {field: FIELDS.areas,       value: [].concat(d.area || []).join(',')},
@@ -95,8 +107,7 @@ function handleProfile_(d) {
   ];
   if (d.news) cf.push({field: FIELDS.marketing, value: true});   // only ever switch ON, never overwrite an existing yes with no
 
-  const tags = [TAGS.member];
-  if (pvl.includes('Open Lab'))        tags.push(TAGS.openLab);
+  const tags = [];                                               // access tags are added later, never from what the form says
   if (pvl.includes('Active PVL user')) tags.push(TAGS.active);
   if (pvl.includes('ToT completed'))   tags.push(TAGS.tot);
 
@@ -115,70 +126,194 @@ function handleSupport_(d) {
     {field: FIELDS.privacy, value: true}
   ];
   if (LANG_MAP[d.lang]) cf.push({field: FIELDS.language, value: LANG_MAP[d.lang]});
-  const id = upsertContact_(d, cf, [TAGS.member, TAGS.request]);
+  const id = upsertContact_(d, cf, [TAGS.request]);
   const text = `Request from the CHIRON Knowledge Hub (Ask the CHIRON team)\n` +
     `Centre: ${d.centre || '-'}\nCourse: ${d.course || '-'}\nScenario: ${d.scenario || '-'}\nLanguage: ${d.lang || '-'}\n\n${d.need || ''}`;
   addNote_(id, 'CHIRON request', text);
 
-  const notify = prop_('NOTIFY_EMAIL');
-  if (notify) MailApp.sendEmail({to: notify, replyTo: d.email, subject: `CHIRON request – ${d.centre || d.name}`, body: `${d.name} <${d.email}>\n\n${text}`});
+  mailTeam_(`CHIRON request – ${d.centre || d.name}`, `${d.name} <${d.email}>\n\n${text}`, d.email);
   return id;
 }
 
 /* ============================ members area ============================ */
 
-/* Limits on wrong PINs. 4-digit PINs are easy to guess, so attempts are counted:
-   per email (one person mistyping) and in total (someone trying many PINs with many emails). */
-const MAX_BAD_PER_EMAIL = 5;     // in 15 minutes
-const MAX_BAD_TOTAL     = 40;    // in 1 hour, all emails together; after that sign-in pauses until the hour passes
+const CODE_MINUTES      = 15;
+const MAX_CODES         = 4;     // codes sent to one email in 15 minutes
+const MAX_CODES_TOTAL   = 100;   // codes sent in 1 hour, all emails together
+const MAX_TRIES         = 5;     // wrong attempts before a code stops working
+const MIN_CENTRE_CODE   = 6;     // shorter centre codes are ignored: they are too easy to guess
+const MAX_BAD_PER_EMAIL = 5;     // wrong centre codes in 15 minutes
+const MAX_BAD_TOTAL     = 40;    // wrong centre codes in 1 hour, all emails together
+const MAX_TEAM_MAILS    = 40;    // emails to the team in 1 hour
+const APPROVE_DAYS      = 30;
 
-/**
- * PINs live in the script property CHIRON_PINS, one per centre:
- *   1234=Escola Europea; 5678=Università di Genova; 9012=Institut eCAT
- * Separate entries with ; or , or new lines. The "=Centre" part is optional but recommended:
- * it is written to the log on each sign-in so you can see which centre is using the library.
- * The older single property CHIRON_PIN still works and is added to the list.
- */
-function pins_() {
-  const raw = [prop_('CHIRON_PINS'), prop_('CHIRON_PIN')].filter(Boolean).join(';');
+/** Centre codes: "CODE=Centre; CODE=Centre" (also separated by commas or new lines). Spaces, hyphens and capitals do not matter. */
+function centreCodes_() {
   const map = {};
-  raw.split(/[;,\n]+/).forEach(entry => {
-    const [pin, ...centre] = entry.split('=');
-    const key = normPin_(pin);
-    if (key) map[key] = centre.join('=').trim() || '(no centre name)';
+  String(prop_('CHIRON_PINS') || '').split(/[;,\n]+/).forEach(entry => {
+    const [code, ...centre] = entry.split('=');
+    const key = normCode_(code);
+    if (key.length >= MIN_CENTRE_CODE) map[key] = centre.join('=').trim() || '(no centre name)';
   });
   return map;
 }
-const normPin_ = p => String(p || '').replace(/\s+/g, '').toLowerCase();
+const normCode_  = c => String(c || '').replace(/[\s-]+/g, '').toLowerCase();
+const normEmail_ = e => String(e || '').trim().toLowerCase();
 
-function login_(d) {
-  const pins = pins_();
-  if (!Object.keys(pins).length) return {ok:false, error:'members_closed'};
-  const email = String(d.email || '').trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return {ok:false, error:'bad_email'};
-
-  const cache = CacheService.getScriptCache();
-  const kEmail = 'bad:' + email, kTotal = 'bad:total';
-  const badEmail = Number(cache.get(kEmail) || 0), badTotal = Number(cache.get(kTotal) || 0);
-  if (badEmail >= MAX_BAD_PER_EMAIL || badTotal >= MAX_BAD_TOTAL) return {ok:false, error:'too_many'};
-
-  const centre = pins[normPin_(d.pin)];
-  if (!centre) {
-    cache.put(kEmail, String(badEmail + 1), 900);
-    cache.put(kTotal, String(badTotal + 1), 3600);
-    return {ok:false, error:'bad_pin'};
+/** "Create your profile": saves the contact, then either sends the 6-digit code (valid centre code) or asks the team to approve. */
+function register_(d) {
+  d.email = normEmail_(d.email);
+  let centre = '';
+  if (normCode_(d.centrecode)) {
+    const kEmail = key_('badcentre', d.email), kTotal = 'badcentre:total';
+    if (count_(kEmail) >= MAX_BAD_PER_EMAIL || count_(kTotal) >= MAX_BAD_TOTAL) return {ok:false, error:'too_many'};
+    const codes = centreCodes_(), c = normCode_(d.centrecode);
+    if (!Object.prototype.hasOwnProperty.call(codes, c)) { bump_(kEmail, 900); bump_(kTotal, 3600); return {ok:false, error:'bad_centre_code'}; }
+    centre = codes[c];
   }
+  backup_(d);
+  const id = handleProfile_(d);
+  if (centre) {
+    CacheService.getScriptCache().put(key_('reg', d.email), JSON.stringify({id:id, centre:centre}), 3600);
+    const sent = sendCode_(d.email, d.name);
+    return sent.ok ? {ok:true, next:'code'} : sent;
+  }
+  if (!isMember_(getContact_(id))) {
+    addTag_(id, TAGS.pending);
+    const link = WEBAPP_URL + '?approve=' + encodeURIComponent(sign_(['approve', id, d.email, Date.now() + APPROVE_DAYS * 864e5].join('|')));
+    mailTeam_(`CHIRON: approve ${d.name}?`,
+      `${d.name} <${d.email}> registered in the CHIRON Knowledge Hub without a centre code.\n\n` +
+      `Centre: ${d.centre || '-'}\nCountry: ${d.country || '-'}\nSays their centre has Open Lab: ${[].concat(d.pvl || []).includes('Open Lab') ? 'yes' : 'no'}\n\n` +
+      `To give access, open this link and press Approve (valid ${APPROVE_DAYS} days):\n${link}\n\nTo refuse, do nothing.`, d.email);
+  }
+  return {ok:true, next:'pending'};
+}
+
+/** Step 1 of signing in. The answer is the same whether or not the email has access, so nobody can use it to look up our contacts. */
+function requestCode_(d) {
+  const email = normEmail_(d.email);
+  if (!EMAIL_RE.test(email)) return {ok:false, error:'bad_email'};
+  const k = key_('asked', email);
+  if (count_(k) >= MAX_CODES) return {ok:false, error:'too_many'};
+  bump_(k, 900);
   const contact = findContactByEmail_(email);
-  if (!contact) return {ok:false, error:'not_registered'};
-  console.log(`Members sign-in: ${email} with the PIN of ${centre}`);
+  if (isMember_(contact) || CacheService.getScriptCache().get(key_('reg', email))) {
+    const sent = sendCode_(email, contact && contact.first_name);
+    if (!sent.ok) return sent;
+  }
+  return {ok:true};
+}
+
+function sendCode_(email, name) {
+  const kOne = key_('sent', email), kAll = 'sent:total';
+  if (count_(kOne) >= MAX_CODES || count_(kAll) >= MAX_CODES_TOTAL) return {ok:false, error:'too_many'};
+  bump_(kOne, 900); bump_(kAll, 3600);
+  const code = String(parseInt(Utilities.getUuid().slice(0, 8), 16) % 1000000).padStart(6, '0');
+  CacheService.getScriptCache().put(key_('code', email), JSON.stringify({code:code, tries:0}), CODE_MINUTES * 60);
+  MailApp.sendEmail({to: email, name: 'CHIRON – Port Virtual Lab', replyTo: TEAM_EMAIL,
+    subject: `${code} is your CHIRON code`,
+    body: `Hello${name ? ' ' + String(name).trim().split(/\s+/)[0] : ''},\n\nYour code to open the CHIRON members library is:\n\n${code}\n\n` +
+          `It works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email.\n\nThe CHIRON team\n${HUB_URL}`});
+  return {ok:true};
+}
+
+/** Step 2: checks the 6-digit code. If the teacher registered with a centre code, this is when access is granted. */
+function verifyCode_(d) {
+  const email = normEmail_(d.email), cache = CacheService.getScriptCache(), kCode = key_('code', email), kReg = key_('reg', email);
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);      // one attempt at a time, so tries cannot be skipped
+  try {
+    const raw = cache.get(kCode);
+    if (!raw) return {ok:false, error:'code_expired'};
+    const rec = JSON.parse(raw);
+    if (String(d.code || '').replace(/\D/g, '') !== rec.code) {
+      rec.tries++;
+      if (rec.tries >= MAX_TRIES) { cache.remove(kCode); return {ok:false, error:'code_expired'}; }
+      cache.put(kCode, JSON.stringify(rec), CODE_MINUTES * 60);
+      return {ok:false, error:'bad_code'};
+    }
+    cache.remove(kCode);
+  } finally { lock.releaseLock(); }
+
+  let contact;
+  const reg = JSON.parse(cache.get(kReg) || 'null');
+  if (reg) {
+    contact = getContact_(reg.id);
+    grant_(contact, reg.centre);
+    cache.remove(kReg);
+  } else {
+    contact = findContactByEmail_(email);
+    if (!isMember_(contact)) return {ok:false, error:'no_access'};
+  }
+  cache.put(key_('member', email), '1', 600);
+  console.log(`Members sign-in: ${email}${reg ? ' (new, centre code of ' + reg.centre + ')' : ''}`);
   const exp = Date.now() + SESSION_DAYS * 864e5;
   return {ok:true, token: sign_(email + '|' + exp), name: contact.first_name || '', exp: exp};
 }
 
+/** Gives access: tag "chiron" (must work), and with a centre code also "open lab". */
+function grant_(contact, centre) {
+  api_('post', `/contacts/${contact.id}/tags/`, {name: TAGS.member});
+  if (centre) {
+    addTag_(contact.id, TAGS.openLab);
+    try { api_('put', `/contacts/${contact.id}/`, {custom_fields: [{field: FIELDS.pvlCategory, value: 'Chiron,Open Lab'}]}); } catch (e) { console.warn('category', e); }
+  }
+  addNote_(contact.id, 'CHIRON access', centre ? `Access given automatically with the centre code of ${centre}` : 'Access approved by the CHIRON team');
+  removeTag_(contact.id, TAGS.pending);
+}
+
+/* Approval link in the team's email. Opening it only shows a page: access is given when someone presses the button,
+   because mail scanners open links by themselves. */
+function readApproval_(token) {
+  const p = readSigned_(token);
+  if (!p || p.length !== 4 || p[0] !== 'approve' || !(Number(p[3]) > Date.now())) return null;
+  return {id: p[1], email: p[2]};
+}
+function approvalPage_(token) {
+  const a = readApproval_(token);
+  if (!a) return page_('This link is not valid', '<p>It may have expired. You can still give access by adding the tag <b>chiron</b> to the contact in Clientify.</p>');
+  const c = getContact_(a.id);
+  const who = `<p><b>${html_((c.first_name || '') + ' ' + (c.last_name || ''))}</b><br>${html_(a.email)}</p>`;
+  if (isMember_(c)) return page_('Already approved', who);
+  return page_('Give access to CHIRON?', who + `<form method="post" action="${WEBAPP_URL}" target="_top"><input type="hidden" name="approve" value="${html_(token)}"><button>Approve</button></form>`);
+}
+function approve_(token) {
+  const a = readApproval_(token);
+  if (!a) return page_('This link is not valid', '<p>It may have expired.</p>');
+  const c = getContact_(a.id);
+  if (!isMember_(c)) {
+    grant_(c, '');
+    MailApp.sendEmail({to: a.email, name: 'CHIRON – Port Virtual Lab', replyTo: TEAM_EMAIL, subject: 'You now have access to the CHIRON library',
+      body: `Hello${c.first_name ? ' ' + c.first_name : ''},\n\nYour access to the CHIRON members library is ready. Open the page below, press Members and write this email address. We will send you a code to sign in.\n\n${HUB_URL}\n\nThe CHIRON team`});
+  }
+  return page_('Access given', `<p>${html_(a.email)} can now open the CHIRON library. We have sent them an email.</p>`);
+}
+function page_(title, body) {
+  return HtmlService.createHtmlOutput(`<style>body{font:17px/1.5 system-ui,sans-serif;color:#0b2d63;max-width:520px;margin:12vh auto;padding:0 20px}button{font:inherit;font-weight:700;background:#e84e1b;color:#fff;border:0;border-radius:99px;padding:12px 28px;cursor:pointer}</style><h1>${html_(title)}</h1>${body}`)
+    .setTitle('CHIRON').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+const html_ = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+function mailTeam_(subject, body, replyTo) {
+  const k = 'team:total';
+  if (count_(k) >= MAX_TEAM_MAILS) { console.warn('team mail limit', subject); return; }
+  bump_(k, 3600);
+  try { MailApp.sendEmail({to: prop_('NOTIFY_EMAIL') || TEAM_EMAIL, replyTo: replyTo, subject: subject.replace(/\s+/g, ' ').slice(0, 200), body: body}); }
+  catch (e) { console.error('team mail', e); }
+}
+
+/* Counters and cache keys. Emails are hashed so that any length works as a key. */
+const key_   = (kind, email) => kind + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email));
+const count_ = k => Number(CacheService.getScriptCache().get(k) || 0);
+const bump_  = (k, seconds) => CacheService.getScriptCache().put(k, String(count_(k) + 1), seconds);
+
 function library_(d) {
   const email = verify_(d.token);
   if (!email) return {ok:false, error:'session_expired'};
-  const cache = CacheService.getScriptCache();
+  const cache = CacheService.getScriptCache(), kMember = key_('member', email);
+  if (!cache.get(kMember)) {                                       // access ends within 10 minutes of removing the tag
+    if (!isMember_(findContactByEmail_(email))) return {ok:false, error:'no_access'};
+    cache.put(kMember, '1', 600);
+  }
   const hit = cache.get('library');
   if (hit) return {ok:true, items: JSON.parse(hit)};
   const root = DriveApp.getFolderById(prop_('MEMBERS_FOLDER_ID') || MEMBERS_FOLDER_DEFAULT);
@@ -217,15 +352,18 @@ function sign_(payload) {
   const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, secret_()));
   return Utilities.base64EncodeWebSafe(payload) + '.' + sig;
 }
-function verify_(token) {
+/** Parts of a signed token, or null if the signature is wrong. */
+function readSigned_(token) {
   try {
     const [p, sig] = String(token || '').split('.');
     const payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(p)).getDataAsString();
     const good = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, secret_()));
-    if (sig !== good) return null;
-    const [email, exp] = payload.split('|');
-    return Number(exp) > Date.now() ? email : null;
+    return sig === good ? payload.split('|') : null;
   } catch (e) { return null; }
+}
+function verify_(token) {
+  const p = readSigned_(token);
+  return p && p.length === 2 && Number(p[1]) > Date.now() ? p[0] : null;
 }
 
 /* ============================ Clientify ============================ */
@@ -250,14 +388,32 @@ function upsertContact_(d, customFields, tags) {
     }));
     id = created.id;
   }
-  tags.forEach(t => { try { api_('post', `/contacts/${id}/tags/`, {name: t}); } catch (e) { console.warn('tag', t, e); } });
+  tags.forEach(t => addTag_(id, t));
   return id;
 }
 
+/** The contact with this email. If there are duplicates, the one with access. */
 function findContactByEmail_(email) {
   const r = api_('get', '/contacts/?query=' + encodeURIComponent(email));
-  const list = (r && r.results) || [];
-  return list.find(c => (c.emails || []).some(x => String(x.email).toLowerCase() === email)) || null;
+  const list = ((r && r.results) || []).filter(c => (c.emails || []).some(x => String(x.email).toLowerCase() === email));
+  return list.find(c => Array.isArray(c.tags) && isMember_(c)) || list[0] || null;
+}
+const getContact_ = id => api_('get', `/contacts/${id}/`);
+const tagName_ = t => String(t && t.name !== undefined ? t.name : t).trim().toLowerCase();
+function isMember_(contact) {
+  if (!contact) return false;
+  const tags = Array.isArray(contact.tags) ? contact.tags : (getContact_(contact.id).tags || []);
+  return tags.some(t => tagName_(t) === TAGS.member);
+}
+function addTag_(id, name) {
+  try { api_('post', `/contacts/${id}/tags/`, {name: name}); } catch (e) { console.warn('tag', name, e); }
+}
+function removeTag_(id, name) {                                    // tidy-up only: access does not depend on it
+  try {
+    const r = api_('get', `/contacts/${id}/tags/`), list = Array.isArray(r) ? r : (r.results || []);
+    const t = list.find(x => tagName_(x) === name);
+    if (t) api_('delete', `/contacts/${id}/tags/${t.id}/`);
+  } catch (e) { console.warn('remove tag', name, e); }
 }
 
 function addNote_(id, title, text) {
@@ -298,14 +454,16 @@ function testConnection() {
   console.log('OK. Contacts found for your own email: ' + ((r && r.count) || 0));
 }
 
-/** Step 3: lists what members will see in the library. */
-function testLibrary() {
+/** Step 3: checks who would have access and what the library shows. Sends nothing and changes nothing. */
+function testAccess() {
+  const codes = centreCodes_();
+  console.log('Centre codes: ' + Object.keys(codes).length + ' (' + Object.values(codes).join(', ') + ')');
+  console.log('Team emails go to: ' + (prop_('NOTIFY_EMAIL') || TEAM_EMAIL) + ' · emails left today: ' + MailApp.getRemainingDailyQuota());
+  const email = 'international@escolaeuropea.eu';
+  console.log(email + ' has access: ' + isMember_(findContactByEmail_(email)));
   CacheService.getScriptCache().remove('library');
-  const pins = pins_();
-  console.log('PINs configured: ' + Object.keys(pins).length + ' (' + Object.values(pins).join(', ') + ')');
-  const t = login_({pin: Object.keys(pins)[0], email: 'international@escolaeuropea.eu'});
-  if (!t.ok) { console.log('Login failed: ' + t.error); return; }
-  const r = library_({token: t.token});
+  CacheService.getScriptCache().put(key_('member', email), '1', 60);
+  const r = library_({token: sign_(email + '|' + (Date.now() + 60000))});
   console.log(r.ok ? r.items.map(i => `${i.category} | ${i.kind} | ${i.title}`).join('\n') : r.error);
 }
 

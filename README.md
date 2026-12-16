@@ -32,20 +32,30 @@ Everything editable is in the `DATA` block at the top of the `<script>` in `hub/
 
 The page never holds the Clientify API key. Forms post to a Google Apps Script web app, which holds the key and writes to Clientify:
 
-- **Create your profile** → creates/updates the contact by email; tags `chiron`, `open lab`, `pvl-teacher`, `done-pvl-tot`; fields *Port Virtual Lab Category*, *Type of contact (new)*, *Center / University*, *CHIRON – Teaching areas*, *CHIRON – Show in directory*, *CHIRON – Topics of interest*; plus a note with the profile.
-- **Ask the CHIRON team** → tags `chiron` + `chiron-request` and a note with the request. Optional email alert.
+- **Create your profile** → creates/updates the contact by email; tags `pvl-teacher`, `done-pvl-tot` when ticked, plus the access tags below; fields *Type of contact (new)*, *Center / University*, *CHIRON – Teaching areas*, *CHIRON – Show in directory*, *CHIRON – Topics of interest*; plus a note with the profile.
+- **Ask the CHIRON team** → tag `chiron-request`, a note with the request and an email to the team. It does not give access.
+
+### Who can open the Members library
+
+Access = the Clientify tag `chiron`. Teachers sign in with their email and a 6-digit code sent to it.
+
+- **Registers with a centre code** → confirms the email with the 6-digit code → `chiron` + `open lab` are added automatically.
+- **Registers without one** → `chiron-pending`; the team gets an email with a link to approve.
+- **By hand** → add or remove `chiron` in Clientify. Removing it ends access within 10 minutes.
+
+This protects the library list. The Drive files are shared "Anyone with the link", so a direct link to a file still opens it.
 
 ### Deploying the script (once)
 
 1. script.google.com → New project → paste `apps-script/Code.gs`.
 2. Project settings → **Script properties**:
    - `CLIENTIFY_TOKEN` = Clientify API key (required)
-   - `NOTIFY_EMAIL` = teachers@escolaeuropea.eu (optional)
+   - `NOTIFY_EMAIL` = who gets requests and approval emails (optional; default teachers@escolaeuropea.eu)
    - `SHEET_ID` = Google Sheet for a backup copy (optional, not used yet)
-   - `CHIRON_PINS` = one PIN per centre for the **Members** library, e.g. `1234=Escola Europea; 5678=Università di Genova` (required for the members area; without it every sign-in says "not open yet"). Separate with `;`, `,` or new lines. The centre name is optional and is written to the script log on each sign-in. Wrong PINs are limited: 5 per email every 15 min and 40 in total per hour.
+   - `CHIRON_PINS` = centre codes, one per Open Lab centre, e.g. `GENOVA-7K4M2Q=Università di Genova; ECAT-9T3XWP=Institut eCAT`. Separate with `;`, `,` or new lines. At least 6 characters; shorter ones are ignored. Spaces, hyphens and capitals do not matter. Never write real codes in this repository.
    - `MEMBERS_FOLDER_ID` = Drive folder of the members library (optional; defaults to "CHIRON – Members library"). Each subfolder is a category. Files must be shared "Anyone with the link" so members can open them.
    - `TOKEN_SECRET` is created automatically on the first sign-in. Do not share it.
-3. Run `testConnection`, then `testProfile` (creates a test contact: check it in Clientify, then delete it).
+3. Run `testConnection` and `testAccess`, then `testProfile` (creates a test contact: check it in Clientify, then delete it).
 4. Deploy → New deployment → Web app · Execute as: Me · Who has access: Anyone.
 5. Copy the `/exec` URL into `FORM_ENDPOINT` in `hub/index.html`.
 

@@ -619,12 +619,14 @@ dialog[open]{animation:pop .22s ease-out}
             <label class="ck"><input type="checkbox" name="pvl" value="Active PVL user">I use PVL with students this year</label>
           </div>
         </fieldset>
+        <label>Centre code <span class="hint">If your centre gave you one, you get access to the library straight away</span><input name="centrecode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label>Topics you want to explore <span class="hint">Optional</span><input name="interests" placeholder="e.g. cargo insurance, assessment, eCMR"></label>
         <div class="consent">
           <label class="line"><input type="checkbox" name="dir"><span>Show my profile in Find a teacher (name, centre, country and topics; never my email)</span></label>
           <label class="line"><input type="checkbox" name="news"><span>Email me the monthly programme and resources that match my profile</span></label>
           <label class="line"><input type="checkbox" name="privacy" required><span>I have read the <a href="https://escolaeuropea.eu/privacy-policy/" target="_blank" rel="noopener">privacy policy</a></span></label>
         </div>
+        <p class="intro" id="proErr" role="alert" style="color:var(--coral);margin:0"></p>
         <div><button class="btn btn-go" type="submit">Save my profile</button></div>
       </form>
     </div>
@@ -637,12 +639,18 @@ dialog[open]{animation:pop .22s ease-out}
     <button class="x" data-close aria-label="Close">×</button>
     <form class="form" id="loginForm" style="border:0;padding:0;background:none">
       <h2 id="loginTitle" style="font:800 38px/1 var(--display);margin:0;padding-right:44px">Members sign-in</h2>
-      <p class="intro">Use the CHIRON PIN your centre received and the email you registered with.</p>
-      <label>CHIRON PIN<input required name="pin" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <label>Your email<input required type="email" name="email" autocomplete="email"></label>
+      <div id="stepEmail" style="display:grid;gap:inherit">
+        <p class="intro">Write the email you registered with. We will send you a code to sign in.</p>
+        <label>Your email<input required type="email" name="email" autocomplete="email"></label>
+      </div>
+      <div id="stepCode" style="display:grid;gap:inherit" hidden>
+        <p class="intro" id="codeIntro"></p>
+        <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label>
+      </div>
       <p class="intro" id="loginErr" role="alert" style="color:var(--coral);margin:0;min-height:1.2em"></p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn btn-go" type="submit">Sign in</button>
-        <span class="hint" style="font-size:14px;color:var(--muted)">No PIN? <a href="#community" data-close data-request="I would like the CHIRON PIN for my centre: ">Ask the team</a></span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn btn-go" type="submit" id="loginBtn">Send me a code</button>
+        <button class="btn btn-quiet btn-sm" type="button" id="codeAgain" hidden>Send a new code</button>
+        <span class="hint" id="loginHint" style="font-size:14px;color:var(--muted)">Not registered yet? <a href="#" data-profile>Create your profile</a></span></div>
     </form>
   </div>
 </dialog>
@@ -979,11 +987,22 @@ $('#proDlg').addEventListener('click', e => { if (e.target === $('#proDlg') || e
 $('#proForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
-  const ok = await submitWith(e.target.querySelector('[type=submit]'), 'Saving…', () => sendToHub('profile', fd));
+  let out = null, problem = '';
+  $('#proErr').textContent = '';
+  const ok = await submitWith(e.target.querySelector('[type=submit]'), 'Saving…', async () => {
+    try { out = await sendToHub('profile', fd); }
+    catch(err){
+      problem = ({bad_centre_code:'This centre code is not valid. Check it with your centre, or leave it empty and the CHIRON team will review your profile.',
+                  too_many:'Too many attempts. Please wait 15 minutes and try again.'})[err.message];
+      if (!problem) throw err;
+    }
+  });
+  if (problem){ $('#proErr').textContent = problem; return; }
   if (!ok) return;
+  if (out.next === 'code'){ $('#proDlg').close(); openLogin(String(fd.get('email')).trim(), true); return; }
   const first = String(fd.get('name')).split(' ')[0];
   $('#proBox').innerHTML = `<div class="done" style="border:0;padding:0"><h3>Welcome to CHIRON, ${esc(first)}</h3>
-    <p>Your profile is saved. We will send you the sessions and resources that match what you teach.</p>
+    <p>Your profile is saved. The CHIRON team will check it and email you when the library is open for you. If you already had access, you can sign in now.</p>
     <button class="btn btn-go" data-close>Explore the hub</button></div>`;
   document.querySelectorAll('.top [data-profile]').forEach(b => b.textContent = 'Profile saved');
 });
@@ -1013,7 +1032,7 @@ $('#supportForm').addEventListener('submit', async e => {
 });
 
 /* ======================================================================
-   MEMBERS AREA (PIN + email registered in Clientify)
+   MEMBERS AREA (email with the Clientify tag "chiron" + 6-digit code)
    ====================================================================== */
 const store = {
   get(){ try { const s = JSON.parse(localStorage.getItem('chiron-session') || 'null'); return s && s.exp > Date.now() ? s : null; } catch(e){ return null; } },
@@ -1031,17 +1050,10 @@ function memberUI(){
 function renderLock(){
   $('#libBox').innerHTML = `<div class="lib-lock">
     <div class="key"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b2d63" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-    <div><h3>Sign in to open the library</h3><p>Use your centre’s CHIRON PIN and the email you registered with. Not registered yet? Create your profile first.</p></div>
+    <div><h3>Sign in to open the library</h3><p>For teachers in centres with Open Lab. Write your email and we will send you a code. Not registered yet? Create your profile first.</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-go" data-login>Sign in</button><button class="btn btn-line" data-profile>Create your profile</button></div>
   </div>`;
 }
-/* Links shown in the Members library besides the Drive files. A link the script already returns is not repeated. */
-const LIBRARY_LINKS = [
-  {category:'Recordings', title:'BOMB webinar (February 2026)', url:'https://drive.google.com/file/d/1MlZJpAuqMyQOzmGUhEGiVOfqiEofurQF/view', kind:'Video'},
-  {category:'Recordings', title:'Dispatcher PRO webinar III (March 2026)', url:'https://drive.google.com/file/d/1uZuXgwja6y8Gh9Cl1aWtsRn_QJrOWqP9/view', kind:'Video'},
-  {category:'Interactive activities', title:'Dispatcher PRO: guided dispatch practice (English)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/en/', kind:'Web page'},
-  {category:'Interactive activities', title:'Dispatcher PRO: práctica guiada (español)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/', kind:'Web page'}
-];
 async function loadLibrary(){
   if (!SESSION){ renderLock(); return; }
   $('#libBox').innerHTML = '<p class="lib-msg">Opening the library…</p>';
@@ -1049,9 +1061,9 @@ async function loadLibrary(){
   try { r = await callHub({action:'library', token:SESSION.token}); } catch(e){ r = {ok:false, error:'network'}; }
   if (!r.ok){
     if (r.error === 'session_expired'){ store.clear(); SESSION = null; memberUI(); renderLock(); toast('Your session expired. Please sign in again.'); return; }
+    if (r.error === 'no_access'){ store.clear(); SESSION = null; memberUI(); renderLock(); toast('This email no longer has access. Write to ' + CONTACT_EMAIL + ' if you think this is a mistake.'); return; }
     $('#libBox').innerHTML = '<p class="lib-msg">We could not open the library right now. Please try again in a minute.</p>'; return;
   }
-  LIBRARY_LINKS.forEach(l => { if (!r.items.some(i => i.url === l.url)) r.items.push(Object.assign({size:0, updated:''}, l)); });
   r.items.sort((a,b) => a.title.localeCompare(b.title));
   const cats = {};
   r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
@@ -1065,26 +1077,53 @@ async function loadLibrary(){
       <a class="btn btn-quiet btn-sm" href="${esc(i.url)}" target="_blank" rel="noopener">Open</a></li>`).join('')}</ul></div>`).join('')}</div>`;
   $('#signOut').onclick = () => { store.clear(); SESSION = null; memberUI(); renderLock(); toast('Signed out'); };
 }
-function openLogin(){ $('#loginErr').textContent = ''; $('#loginDlg').showModal(); }
+let codeEmail = '';                    // set while we wait for the code
+function loginStep(email, isNew){
+  codeEmail = email || '';
+  const f = $('#loginForm');
+  $('#stepEmail').style.display = codeEmail ? 'none' : 'grid'; $('#stepCode').style.display = codeEmail ? 'grid' : 'none';
+  $('#stepCode').hidden = !codeEmail; $('#codeAgain').hidden = !codeEmail; $('#loginHint').hidden = !!codeEmail;
+  f.elements.email.required = !codeEmail; f.elements.code.required = !!codeEmail; f.elements.code.value = '';
+  $('#loginTitle').textContent = isNew ? 'Confirm your email' : 'Members sign-in';
+  $('#loginBtn').textContent = codeEmail ? 'Open the library' : 'Send me a code';
+  $('#loginErr').textContent = '';
+  if (codeEmail) $('#codeIntro').textContent = isNew
+    ? `Your profile is saved. We have sent a 6-digit code to ${codeEmail}. Write it here to open the library.`
+    : `If ${codeEmail} has access, a 6-digit code is on its way. Check your spam folder too. No code? Your email may not be registered yet, or your profile may be waiting for approval.`;
+}
+function openLogin(email, isNew){ loginStep(email, isNew); if (!$('#loginDlg').open) $('#loginDlg').showModal(); (email ? $('#loginForm').elements.code : $('#loginForm').elements.email).focus(); }
+const LOGIN_ERRORS = {
+  bad_email:'Write a valid email address.',
+  bad_code:'This code is not correct. Check it and try again.',
+  code_expired:'This code no longer works. Ask for a new one.',
+  no_access:'This email does not have access yet. Write to ' + CONTACT_EMAIL + '.',
+  too_many:'Too many attempts. Please wait 15 minutes and try again.'
+};
+async function askCode(email){
+  let r; try { r = await callHub({action:'code', email}); } catch(err){ r = {ok:false, error:'network'}; }
+  return r.ok ? '' : LOGIN_ERRORS[r.error] || 'We could not send the code right now. Please try again.';
+}
+$('#codeAgain').addEventListener('click', async () => {
+  const b = $('#codeAgain'); b.disabled = true; $('#loginErr').textContent = '';
+  const problem = await askCode(codeEmail); b.disabled = false;
+  if (problem) $('#loginErr').textContent = problem; else toast('We have sent a new code. The previous one no longer works.');
+});
 $('#memberBtn').addEventListener('click', () => { if (SESSION) $('#library').scrollIntoView(); else openLogin(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-login]')) openLogin(); });
 $('#loginDlg').addEventListener('click', e => { if (e.target === $('#loginDlg') || e.target.closest('[data-close]')) $('#loginDlg').close(); });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const fd = new FormData(e.target), btn = e.target.querySelector('[type=submit]');
-  btn.disabled = true; btn.textContent = 'Checking…'; $('#loginErr').textContent = '';
-  let r; try { r = await callHub({action:'login', pin:fd.get('pin'), email:fd.get('email')}); } catch(err){ r = {ok:false, error:'network'}; }
-  btn.disabled = false; btn.textContent = 'Sign in';
-  if (!r.ok){
-    $('#loginErr').innerHTML = ({
-      bad_pin:'This PIN is not valid. Check it with your centre or ask the CHIRON team.',
-      not_registered:'This email is not registered yet. <a href="#" data-profile>Create your profile</a> and sign in again.',
-      bad_email:'Write a valid email address.',
-      too_many:'Too many attempts. Please wait a while and try again, or ask the CHIRON team for your PIN.',
-      members_closed:'The members area is not open yet.'
-    })[r.error] || 'We could not sign you in right now. Please try again.';
+  const f = e.target, btn = $('#loginBtn'), label = btn.textContent;
+  btn.disabled = true; btn.textContent = codeEmail ? 'Checking…' : 'Sending…'; $('#loginErr').textContent = '';
+  if (!codeEmail){
+    const email = f.elements.email.value.trim(), problem = await askCode(email);
+    btn.disabled = false; btn.textContent = label;
+    if (problem) $('#loginErr').textContent = problem; else openLogin(email);
     return;
   }
+  let r; try { r = await callHub({action:'verify', email:codeEmail, code:f.elements.code.value}); } catch(err){ r = {ok:false, error:'network'}; }
+  btn.disabled = false; btn.textContent = label;
+  if (!r.ok){ $('#loginErr').textContent = LOGIN_ERRORS[r.error] || 'We could not sign you in right now. Please try again.'; return; }
   SESSION = {token:r.token, name:r.name, exp:r.exp}; store.set(SESSION);
   $('#loginDlg').close(); memberUI(); loadLibrary(); $('#library').scrollIntoView();
   toast('Welcome' + (r.name ? ', ' + r.name : '') + '. The library is open.');
