@@ -39,8 +39,8 @@ The page never holds the Clientify API key. Forms post to a Google Apps Script w
 
 Access = the Clientify tag `chiron`. Teachers sign in with their email and a 6-digit code sent to it.
 
-- **Registers with a centre code** → confirms the email with the 6-digit code → `chiron` + `open lab` are added automatically.
-- **Registers without one** → `chiron-pending`; the team gets an email with a link to approve.
+- **Centre codes (off)** → not used now: the form has no field for them and `CHIRON_PINS` is empty. If turned on, a teacher confirms the email with the 6-digit code → `chiron` + `open lab` are added automatically.
+- **Registers** → `chiron-pending`; the team gets an email with a link to approve.
 - **By hand** → add or remove `chiron` in Clientify. Removing it ends access within 10 minutes.
 
 This protects the library list. The Drive files are shared "Anyone with the link", so a direct link to a file still opens it.
