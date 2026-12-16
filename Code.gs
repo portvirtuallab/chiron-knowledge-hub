@@ -16,6 +16,7 @@
  *                     A teacher who registers with a centre code gets access at once. Codes under MIN_CENTRE_CODE characters are ignored.
  *   MEMBERS_FOLDER_ID (optional)  Drive folder of the members library (default below)
  *   PROGRAMME_ID      (optional)  Google Sheet with the year programme shown in "Next sessions" (default below)
+ *   GOALS_EN          (automatic) English translations of the programme goals
  *   TOKEN_SECRET      (automatic) created on first login, do not share
  *
  * Members area: access = the Clientify tag "chiron". A teacher signs in with their email and a 6-digit code sent to it.
@@ -411,16 +412,21 @@ function programme_() {
   cache.put('programme', JSON.stringify(out), 600);                // 10 min: changes in the sheet show up within 10 minutes
   return out;
 }
-/** The sheet is written in Spanish and the page is in English. If the translation fails, the Spanish text is shown. */
+/** The sheet is written in Spanish and the page is in English. One sentence at a time (together, Google can merge two of them).
+    Translations are kept in the script property GOALS_EN, so each sentence is translated once. If it fails, the Spanish text is shown. */
 function toEnglish_(texts) {
-  const all = texts.join('\n'), cache = CacheService.getScriptCache(), k = key_('en', all), hit = cache.get(k);
-  if (hit) return JSON.parse(hit);
-  try {
-    const t = LanguageApp.translate(all, 'es', 'en').split('\n').map(s => s.trim());
-    if (t.length !== texts.length) return texts;
-    cache.put(k, JSON.stringify(t), 21600);
-    return t;
-  } catch (e) { console.warn('translate', e); return texts; }
+  const props = PropertiesService.getScriptProperties();
+  let old = {};
+  try { old = JSON.parse(props.getProperty('GOALS_EN') || '{}'); } catch (e) {}
+  const now = {};
+  const out = texts.map(s => {
+    if (!s) return '';
+    try { return now[s] = old[s] || LanguageApp.translate(s, 'es', 'en').trim() || s; }
+    catch (e) { console.warn('translate', e); return s; }
+  });
+  const json = JSON.stringify(now);
+  if (json !== JSON.stringify(old)) try { props.setProperty('GOALS_EN', json); } catch (e) { console.warn('GOALS_EN', e); }
+  return out;
 }
 
 function kindOf_(ext, mime) {
