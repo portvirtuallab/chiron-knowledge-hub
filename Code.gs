@@ -56,9 +56,7 @@ const EMAIL_RE   = /^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/;       // no "|": it separate
 
 /* Extra links that are not files in the folder (YouTube videos, big recordings). Add rows freely. */
 const EXTRA_LINKS = [
-  {category:'Recordings', title:'H1 webinar with Alexander Ariza (December 2025)', url:'https://drive.google.com/file/d/1xHAc3g3eZgGnnzFKFq0BLO7mOE9B2yKW/view', kind:'Video'},
   {category:'Recordings', title:'BOMB webinar (February 2026)', url:'https://drive.google.com/file/d/1MlZJpAuqMyQOzmGUhEGiVOfqiEofurQF/view', kind:'Video'},
-  {category:'Recordings', title:'Dispatcher PRO webinar III (March 2026)', url:'https://drive.google.com/file/d/1uZuXgwja6y8Gh9Cl1aWtsRn_QJrOWqP9/view', kind:'Video'},
   {category:'Interactive activities', title:'Dispatcher PRO: guided dispatch practice (English)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/en/', kind:'Web page'},
   {category:'Interactive activities', title:'Dispatcher PRO: práctica guiada (español)', url:'https://dispatcher-pro-chiron-v2.marmonzo.chatgpt.site/', kind:'Web page'}
   // {category:'Recordings', title:'…', url:'https://www.youtube.com/watch?v=…', kind:'Video'},
@@ -325,8 +323,14 @@ function library_(d) {
   };
   const top = root.getFiles(); while (top.hasNext()) add(top.next(), 'Library');
   const subs = root.getFolders();
-  while (subs.hasNext()) { const s = subs.next(); const fs = s.getFiles(); while (fs.hasNext()) add(fs.next(), s.getName()); }
-  EXTRA_LINKS.forEach(l => items.push(Object.assign({size:0, updated:''}, l)));
+  const addFolder = s => {                                         // a folder inside another one (Recordings/Podcast) is its own category
+    const files = s.getFiles(); while (files.hasNext()) add(files.next(), s.getName());
+    const inner = s.getFolders(); while (inner.hasNext()) addFolder(inner.next());
+  };
+  while (subs.hasNext()) addFolder(subs.next());
+  EXTRA_LINKS.forEach(l => {                                       // skipped when the folder already has a file with that title
+    if (!items.some(i => i.category === l.category && i.title === l.title)) items.push(Object.assign({size:0, updated:''}, l));
+  });
   items.sort((a,b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
   cache.put('library', JSON.stringify(items), 600);                // 10 min: new files show up within 10 minutes
   return {ok:true, items: items};

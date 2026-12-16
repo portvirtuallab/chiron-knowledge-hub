@@ -1067,7 +1067,7 @@ async function loadLibrary(){
   r.items.sort((a,b) => a.title.localeCompare(b.title));
   const cats = {};
   r.items.forEach(i => (cats[i.category] = cats[i.category] || []).push(i));
-  const order = ['Webinar slides','Teacher guides','Interactive activities','Recordings'];
+  const order = ['Webinar slides','Teacher guides','Interactive activities','Recordings','Podcast'];
   const names = Object.keys(cats).sort((a,b) => (order.indexOf(a)+99*(order.indexOf(a)<0)) - (order.indexOf(b)+99*(order.indexOf(b)<0)));
   const size = n => n ? (n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB') : '';
   $('#libBox').innerHTML = `<div class="lib-bar"><p>Signed in${SESSION.name ? ' as '+esc(SESSION.name) : ''}. ${r.items.length} items.</p><button class="btn btn-quiet btn-sm" id="signOut">Sign out</button></div>
