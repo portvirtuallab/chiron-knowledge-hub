@@ -82,7 +82,7 @@ function doPost(e) {
     return json_(register_(d));
   } catch (err) {
     console.error(err);
-    return json_({ok:false, error:String(err.message || err)});
+    return json_({ok:false, error:'server_error'});                // details stay in the script log
   }
 }
 
@@ -309,7 +309,9 @@ function library_(d) {
   if (!email) return {ok:false, error:'session_expired'};
   const cache = CacheService.getScriptCache(), kMember = key_('member', email);
   if (!cache.get(kMember)) {                                       // access ends within 10 minutes of removing the tag
-    if (!isMember_(findContactByEmail_(email))) return {ok:false, error:'no_access'};
+    let member = true;                                             // if Clientify is down, people already signed in keep their access
+    try { member = isMember_(findContactByEmail_(email)); } catch (e) { console.warn('Clientify unavailable, access not re-checked', e); }
+    if (!member) return {ok:false, error:'no_access'};
     cache.put(kMember, '1', 600);
   }
   const hit = cache.get('library');
