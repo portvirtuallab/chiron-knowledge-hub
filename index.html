@@ -367,6 +367,13 @@ footer.site h4{color:#fff;margin:0 0 10px;font-size:15px}
 footer.site ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 footer.site a{color:#fff}
 footer.site p{margin:0}
+.endorse .ee img{display:block;width:96px;height:auto}
+.badges{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:22px 28px;padding:28px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+.badges>div{display:flex;align-items:center;gap:14px}
+.badges img{display:block;width:90px;height:auto;flex:0 0 90px}
+.badges img.iso{background:#fff;padding:4px;border-radius:6px}
+.badges p{font-size:12.5px;line-height:1.5;color:#c8d6eb}
+.legal{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:12.5px;color:#8aa0c4;margin-top:-10px}
 .pilot{font-size:13px;color:#8aa0c4;border-top:1px solid rgba(255,255,255,.08)}
 footer.site .pilot .wrap{display:block;padding-top:16px;padding-bottom:20px}
 
@@ -622,12 +629,19 @@ dialog[open]{animation:pop .22s ease-out}
     <div class="endorse">
       <a class="tile" href="https://chiron.escolaeuropea.eu/" aria-label="CHIRON"><img src="chiron-mark.png" alt=""><b>CHIRON</b></a>
       <a class="tile" href="https://www.pvl.one" aria-label="Port Virtual Lab, pvl.one"><img src="pvl-logo.png" alt="Port Virtual Lab"></a>
+      <a class="ee" href="https://escolaeuropea.eu" aria-label="Escola Europea – Intermodal Transport"><img src="https://escolaeuropea.eu/wp-content/uploads/2023/12/logo-blanco-fondo-transparente.png" alt="Escola Europea – Intermodal Transport"></a>
       <p>Part of <b>PVL.ONE</b>. Powered by <b>Escola Europea – Intermodal Transport</b>, Barcelona.</p>
     </div>
     <div><h4>CHIRON</h4><p>The network of educators teaching with Port Virtual Lab, run by Escola Europea – Intermodal Transport. Part of <a href="https://www.pvl.one">pvl.one</a>.</p></div>
-    <div><h4>Contact</h4><ul><li><a href="mailto:teachers@escolaeuropea.eu">teachers@escolaeuropea.eu</a></li><li>Terminal Drassanes, Jardins de l’Areté</li><li>08039 Barcelona</li></ul></div>
+    <div><h4>Contact</h4><ul><li>CHIRON team: <a href="mailto:teachers@escolaeuropea.eu">teachers@escolaeuropea.eu</a></li><li>Escola Europea: <a href="mailto:info@escolaeuropea.eu">info@escolaeuropea.eu</a></li><li><a href="tel:+34932986070">(+34) 93 298 6070</a></li><li>Moll de Barcelona s/n · Jardins de l’Areté, 1<br>08039 Barcelona (Spain)</li></ul></div>
+    <div><h4>Follow us</h4><ul><li><a href="https://www.linkedin.com/school/escola-europea-intermodal-transport/" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="https://www.instagram.com/escolaeuropeaeu/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://www.facebook.com/ESCOLAEUROPEA/" target="_blank" rel="noopener">Facebook</a></li><li><a href="https://www.youtube.com/@EscolaEuropea" target="_blank" rel="noopener">YouTube</a></li></ul></div>
     <div><h4>Family</h4><ul><li><a href="https://www.pvl.one">pvl.one</a></li><li><a href="https://escolaeuropea.eu">escolaeuropea.eu</a></li><li><a href="https://chiron.escolaeuropea.eu/">chiron.escolaeuropea.eu</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a href="https://escolaeuropea.eu/privacy-policy/">Privacy policy</a></li><li><a href="https://escolaeuropea.eu/legal-notice/">Legal notice</a></li></ul></div>
+    <div class="badges">
+      <div><img class="iso" src="https://escolaeuropea.eu/wp-content/uploads/2026/05/Brand_Spain_9001_EN_2821-26-EEIT.jpg" alt="ISO 9001:2015 certification"><p>Certified under UNE-EN ISO 9001:2015 for training activities in transport and logistics.</p></div>
+      <div><img src="https://escolaeuropea.eu/wp-content/uploads/2025/03/PFS-Leader-Badge-Full-Negative_sm-1.png" alt="Pact for Skills Leader"><p>Member of the #PactForSkills, the European Commission initiative for workers’ skills in Europe.</p></div>
+      <div><a href="https://www.accio.gencat.cat/ca/accio/processos-acreditacio/agents-suport-internacionalitzacio/" target="_blank" rel="noopener"><img src="https://escolaeuropea.eu/wp-content/uploads/2025/04/Logo_AgentsofInternationalization_sm.png" alt="ACCIÓ Agent de Suport a la Internacionalització"></a><p>Accredited by ACCIÓ as an Agent de Suport a la Internacionalització.</p></div>
+    </div>
+    <div class="legal"><span>© <span id="year">2026</span> Escola Europea – Intermodal Transport. All rights reserved.</span><span><a href="https://escolaeuropea.eu/legal-notice/" target="_blank" rel="noopener">Legal notice</a> · <a href="https://escolaeuropea.eu/privacy-policy/" target="_blank" rel="noopener">Privacy policy</a></span></div>
   </div>
   <div class="pilot"><div class="wrap">Pilot version. The resource library is being filled with materials from the network; some cards describe resources in preparation.</div></div>
 </footer>
@@ -1296,6 +1310,7 @@ $('#nav').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(
    START
    ====================================================================== */
 memberUI(); loadLibrary(); openApproval();
+document.getElementById('year').textContent = new Date().getFullYear();
 renderScene(); renderLoop(); renderFilters(); renderResources(); loadProgramme(); renderStatic();
 </script>
 </body>
