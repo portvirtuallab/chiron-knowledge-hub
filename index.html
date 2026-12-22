@@ -367,6 +367,23 @@ details.case:not([open]) summary i .c{display:none}
 @media (max-width:860px){.path{grid-template-columns:1fr 1fr;row-gap:28px}}
 @media (max-width:520px){.path{grid-template-columns:1fr}}
 
+/* news: manifesto */
+.flash{display:inline-flex;align-items:center;gap:10px;margin:0 0 20px;padding:5px 16px 5px 5px;border:1px solid rgba(255,255,255,.3);border-radius:99px;color:#fff;font-size:14px;line-height:1.3;text-decoration:none}
+.flash:hover{border-color:var(--amber)}
+.flash b{background:var(--amber);color:#0b2d63;border-radius:99px;padding:4px 12px}
+.manif{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:#0b2d63;color:#fff;border-radius:20px;overflow:hidden;border-top:8px solid var(--amber)}
+.manif-tx{padding:48px 52px}
+.manif h2{font:800 clamp(38px,5vw,60px)/1 var(--display);margin:0 0 20px;color:#fff;text-wrap:balance}
+.manif p{color:#d3dff1;margin:0;font-size:17px;max-width:58ch}
+.manif p b,.manif p a{color:#fff}
+.manif blockquote{margin:26px 0 30px;padding:0;font:700 26px/1.2 var(--display);color:var(--amber);max-width:32ch}
+.manif-act{display:flex;flex-wrap:wrap;gap:12px}
+.manif .manif-sm{font-size:14px;margin-top:20px}
+.manif figure{margin:0;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px}
+.manif figure img{width:100%;height:auto;max-height:460px;object-fit:contain}
+.manif figcaption{color:#4a5d7e;font-size:13px;text-align:center;margin-top:10px}
+@media (max-width:860px){.manif{grid-template-columns:1fr}.manif-tx{padding:32px 24px}.manif figure img{max-height:260px}}
+
 /* footer */
 footer.site{background:#071f47;color:#a9bbd8;font-size:14.5px}
 footer.site .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px;padding-top:44px;padding-bottom:44px}
@@ -444,6 +461,7 @@ dialog[open]{animation:pop .22s ease-out}
     <div class="wrap hero-in">
       <div>
         <a class="powered" href="https://escolaeuropea.eu/" target="_blank" rel="noopener"><span>Powered by</span><img src="escola-logo.png" width="96" height="96" alt="Escola Europea – Intermodal Transport"></a>
+        <a class="flash" href="#manifesto"><b>News</b><span>The Areté Manifesto is open: add your name</span></a>
         <h1 id="heroTitle">The network of educators teaching with Port Virtual Lab</h1>
         <p class="lead">Teachers of logistics, transport and international trade share what works in class, compare how their students decide, and build the method together.</p>
         <div class="hero-actions">
@@ -462,6 +480,25 @@ dialog[open]{animation:pop .22s ease-out}
       <a href="https://www.pvl.one">What is Port Virtual Lab?</a>
     </div>
   </div>
+
+  <!-- NEWS: ARETÉ MANIFESTO -->
+  <section class="block" id="manifesto" aria-labelledby="manTitle">
+    <div class="wrap">
+      <article class="manif">
+        <div class="manif-tx">
+          <h2 id="manTitle">What is a teacher for when AI can answer almost anything?</h2>
+          <p>Forty-one teachers, trainers and port professionals spent six days at sea on that question, on Escola Europea’s 20th anniversary voyage. Their answer is the <b>Areté Manifesto</b>, signed in Genoa on 19 October 2026. Now it is open to you.</p>
+          <blockquote>“Our success will not be measured by what our students can do with us, but by what they can do without us.”</blockquote>
+          <div class="manif-act">
+            <a class="btn btn-go" href="https://escolaeuropea.eu/manifesto/#sign" target="_blank" rel="noopener">Sign the manifesto</a>
+            <a class="btn btn-line" href="https://escolaeuropea.eu/manifesto/#manifesto" target="_blank" rel="noopener">Read it in full</a>
+          </div>
+          <p class="manif-sm">You can sign in your own name or <a href="https://escolaeuropea.eu/manifesto/sign-centre.html" target="_blank" rel="noopener">as a centre</a>. The text is available in several languages.</p>
+        </div>
+        <figure><img src="arete.jpg" width="700" height="987" loading="lazy" alt="The Areté sculpture in Barcelona"><figcaption>Areté, by José Luis Pascual</figcaption></figure>
+      </article>
+    </div>
+  </section>
 
   <!-- METHOD -->
   <section class="block" id="method" aria-labelledby="methodTitle">
