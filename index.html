@@ -251,7 +251,22 @@ details.case:not([open]) summary i .c{display:none}
 @media (prefers-color-scheme:dark){.ses .day:not(.tbc){background:var(--blue)}}
 .ses h4{margin:0 0 6px;font-size:17px;line-height:1.3}
 .ses p{margin:0;color:var(--muted);font-size:14.5px}
-.ses button{background:none;border:0;padding:0;margin-top:10px;color:var(--link);font-weight:700;font-size:14px;cursor:pointer}
+.ses .acts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+.soon{display:inline-block;border:1px dashed var(--line);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.next .soon,#next .soon{color:#c8d6eb;border-color:rgba(255,255,255,.35)}
+#next .next-act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.reg-kicker{margin:0 0 4px;font-weight:700;font-size:14px;color:var(--coral)}
+.reg-form{background:#fff;border-radius:12px;min-height:120px;margin-top:18px;overflow:hidden;color:#0b2d63}
+.reg-form iframe{display:block;width:100%;height:330px;border:0}
+@media (max-width:640px){.reg-form{margin-left:-26px;margin-right:-26px;border-radius:0}.reg-form iframe{height:340px;width:calc(100% + 44px);margin-left:-22px}}
+.reg-form p{margin:0;padding:26px}
+.reg-alt{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+.reg-alt a{color:var(--link)}
+.share{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.share p{margin:0 0 12px;font-weight:700}
+.share div{display:flex;flex-wrap:wrap;gap:10px}
+.ses .acts button[data-ics]{margin:0}
+.ses button[data-ics]{background:none;border:0;padding:0;margin-top:10px;color:var(--link);font-weight:700;font-size:14px;cursor:pointer}
 .year-more{margin-top:26px}
 .year-more summary{cursor:pointer;color:var(--link);font-weight:700;padding:12px 0;margin-bottom:10px}
 .year-foot{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:26px;color:var(--muted)}
@@ -724,6 +739,20 @@ dialog[open]{animation:pop .22s ease-out}
   </div>
 </dialog>
 
+<!-- Register for a session (members) -->
+<dialog id="regDlg" aria-labelledby="regTitle">
+  <div class="dlg">
+    <button class="x" data-close aria-label="Close">×</button>
+    <p class="reg-kicker">You are registering for this webinar</p>
+    <h2 id="regTitle"></h2>
+    <p class="sub" id="regWhen"></p>
+    <p id="regGoal" style="margin:0"></p>
+    <div class="reg-form" id="regForm"></div>
+    <p class="reg-alt" id="regAlt" hidden></p>
+    <div class="share"><p>Share it with your network</p><div id="regShare"></div></div>
+  </div>
+</dialog>
+
 <!-- Approve a teacher (link in the team's email) -->
 <dialog id="okDlg" aria-labelledby="okTitle">
   <div class="dlg">
@@ -918,11 +947,12 @@ async function loadProgramme(){
   let r; try { r = await callHub({action:'programme'}); } catch(e){ r = {ok:false}; }
   PROGRAMME = [];
   if (r.ok && Array.isArray(r.sessions)){
-    PROGRAMME = r.sessions.map((s,i) => ({id:'p'+i, date:s.date || null, month:s.month, title:s.title, summary:s.goal || '', confirmed:s.confirmed}));
+    PROGRAMME = r.sessions.map(s => ({id:s.id, open:!!s.open, date:s.date || null, month:s.month, title:s.title, summary:s.goal || '', confirmed:s.confirmed}));
     EVENTS.push(...PROGRAMME.filter(s => s.date));                        // calendar buttons and, later, Past sessions
   }
-  renderNext(); renderBoard();
+  renderNext(); renderBoard(); openShared();
 }
+const regBtn = s => s.open ? `<a class="btn btn-go btn-sm" href="?session=${esc(s.id)}" data-reg="${esc(s.id)}" aria-label="Register for ${esc(s.title)}">Register</a>` : '<span class="soon">Coming soon</span>';
 function renderNext(){
   const ev = comingUp()[0];
   if (!ev){ $('#next').innerHTML = ''; return; }
@@ -930,13 +960,13 @@ function renderNext(){
   $('#next').innerHTML = `<div class="next-date">${d ? `${d.getDate()}<span>${MON[d.getMonth()]}</span>` : `${MON[m-1]}<span>${y}</span>`}</div>
     <span class="next-kicker">Next session</span>
     <span class="next-title">${esc(ev.title)}</span>
-    <span class="next-act">${d ? `<button data-ics="${ev.id}">Add to my calendar</button>` : '<a href="#sessions" style="color:var(--amber);font-weight:700">See the programme</a>'}</span>`;
+    <span class="next-act">${regBtn(ev)}${d ? `<button data-ics="${ev.id}">Add to my calendar</button>` : '<a href="#sessions" style="color:var(--amber);font-weight:700">See the programme</a>'}</span>`;
 }
 function renderBoard(){
   const list = comingUp(), months = [...new Set(list.map(s => s.month))];
   const ses = s => { const d = parseD(s.date);
     return `<article class="ses"><div class="day ${d ? '' : 'tbc'}">${d ? `${d.getDate()}<small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small>` : 'TBC'}</div>
-      <div><h4>${esc(s.title)}</h4><p>${esc(s.summary)}</p>${d ? `<button data-ics="${s.id}">Add to calendar</button>` : ''}</div></article>`; };
+      <div><h4>${esc(s.title)}</h4><p>${esc(s.summary)}</p><div class="acts">${regBtn(s)}${d ? `<button data-ics="${s.id}">Add to calendar</button>` : ''}</div></div></article>`; };
   const month = k => { const [y,m] = k.split('-'); return `<div class="month"><h3>${MONTHS[m-1]}<small>${y}</small></h3>${list.filter(s => s.month === k).map(ses).join('')}</div>`; };
   if (PROGRAMME) $('#board').innerHTML = months.length ? `<div class="months">${months.slice(0,6).map(month).join('')}</div>
     ${months.length > 6 ? `<details class="year-more"><summary>Show the rest of the year</summary><div class="months">${months.slice(6).map(month).join('')}</div></details>` : ''}
@@ -1228,8 +1258,9 @@ function loginStep(email, isNew){
   $('#stepCode').hidden = !codeEmail; $('#codeAgain').hidden = !codeEmail; $('#loginHint').hidden = !!codeEmail;
   f.elements.email.required = !codeEmail; f.elements.code.required = !!codeEmail; f.elements.code.value = '';
   $('#loginTitle').textContent = isNew ? 'Confirm your email' : 'Members sign-in';
-  $('#loginBtn').textContent = codeEmail ? 'Open the library' : 'Send me a code';
+  $('#loginBtn').textContent = !codeEmail ? 'Send me a code' : wantsSession ? 'Sign in' : 'Open the library';
   $('#loginErr').textContent = '';
+  if (!codeEmail) $('#stepEmail .intro').textContent = 'Write the email you registered with. We will send you a code to sign in.';
   if (codeEmail) $('#codeIntro').textContent = isNew
     ? `Your profile is saved. We have sent a 6-digit code to ${codeEmail}. Write it here to open the library.`
     : `If ${codeEmail} has access, a 6-digit code is on its way. Check your spam folder too. No code? Your email may not be registered yet, or your profile may be waiting for approval.`;
@@ -1251,8 +1282,8 @@ $('#codeAgain').addEventListener('click', async () => {
   const problem = await askCode(codeEmail); b.disabled = false;
   if (problem) $('#loginErr').textContent = problem; else toast('We have sent a new code. The previous one no longer works.');
 });
-$('#memberBtn').addEventListener('click', () => { if (SESSION) $('#library').scrollIntoView(); else openLogin(); });
-document.addEventListener('click', e => { if (e.target.closest('[data-login]')) openLogin(); });
+$('#memberBtn').addEventListener('click', () => { wantsSession = ''; if (SESSION) $('#library').scrollIntoView(); else openLogin(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-login]')){ wantsSession = ''; openLogin(); } });
 $('#loginDlg').addEventListener('click', e => { if (e.target === $('#loginDlg') || e.target.closest('[data-close]')) $('#loginDlg').close(); });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1268,9 +1299,58 @@ $('#loginForm').addEventListener('submit', async e => {
   btn.disabled = false; btn.textContent = label;
   if (!r.ok){ $('#loginErr').textContent = LOGIN_ERRORS[r.error] || 'We could not sign you in right now. Please try again.'; return; }
   SESSION = {token:r.token, name:r.name, exp:r.exp}; store.set(SESSION);
-  $('#loginDlg').close(); memberUI(); loadLibrary(); $('#library').scrollIntoView();
+  $('#loginDlg').close(); memberUI(); loadLibrary();
+  if (wantsSession){ openRegister(wantsSession); return; }
+  $('#library').scrollIntoView();
   toast('Welcome' + (r.name ? ', ' + r.name : '') + '. The library is open.');
 });
+
+/* Register for a session. The form link comes from the team's sheet and the script only gives it to signed-in members. */
+let wantsSession = '';                 // session to open after signing in
+function shareLinks(s){
+  const url = location.origin + location.pathname + '?session=' + encodeURIComponent(s.id), text = `Join me at the CHIRON webinar “${s.title}”`, e = encodeURIComponent;
+  $('#regShare').innerHTML = `<button class="btn btn-quiet btn-sm" type="button" data-copy="${esc(url)}">Copy link</button>
+    <a class="btn btn-quiet btn-sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}">LinkedIn</a>
+    <a class="btn btn-quiet btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${e(text + ' ' + url)}">WhatsApp</a>
+    <a class="btn btn-quiet btn-sm" href="mailto:?subject=${e('CHIRON webinar: ' + s.title)}&body=${e(text + '\n\n' + url)}">Email</a>`;
+}
+async function openRegister(id){
+  const s = comingUp().find(x => x.id === id);
+  if (!s || !s.open){ wantsSession = ''; $('#sessions').scrollIntoView(); toast('Registration for this session is not open yet.'); return; }
+  if (!SESSION){ wantsSession = id; openLogin(); $('#stepEmail .intro').textContent = `Sign in to register for “${s.title}”. Write your email and we will send you a code.`; return; }
+  wantsSession = '';
+  const d = parseD(s.date), [y,m] = s.month.split('-');
+  $('#regTitle').textContent = s.title; $('#regGoal').textContent = s.summary;
+  $('#regWhen').textContent = d ? d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : `${MONTHS[m-1]} ${y} · date to be confirmed`;
+  $('#regForm').innerHTML = '<p>Opening the form…</p>'; $('#regAlt').hidden = true; shareLinks(s);
+  $('#regDlg').dataset.id = id;
+  if (!$('#regDlg').open) $('#regDlg').showModal();
+  let r; try { r = await callHub({action:'register', token:SESSION && SESSION.token, id}); } catch(e){ r = {ok:false}; }
+  if (!$('#regDlg').open || $('#regDlg').dataset.id !== id) return;         // closed, or another session opened meanwhile
+  if (r.error === 'session_expired'){ store.clear(); SESSION = null; memberUI(); renderLock(); $('#regDlg').close(); openRegister(id); return; }
+  if (!r.ok || !/^https:\/\//.test(r.link)){
+    $('#regForm').innerHTML = `<p>${r.error === 'no_access' ? 'This email does not have access to CHIRON. Write to ' + CONTACT_EMAIL + '.' : r.error === 'not_open' ? 'Registration for this session is not open yet.' : 'We could not open the form right now. Please try again in a minute.'}</p>`; return;
+  }
+  const embeds = new URL(r.link).hostname === 'apps.clientify.net';          // other sites may refuse to open inside this page
+  $('#regForm').innerHTML = embeds ? `<iframe src="${esc(r.link)}" title="Registration form: ${esc(s.title)}"></iframe>`
+    : `<p><a class="btn btn-go" href="${esc(r.link)}" target="_blank" rel="noopener">Open the registration form</a></p>`;
+  if (embeds){ $('#regAlt').innerHTML = `Can’t see the form? <a href="${esc(r.link)}" target="_blank" rel="noopener">Open it in a new tab</a>`; $('#regAlt').hidden = false; }
+}
+/* A shared link: …/?session=<id> */
+function openShared(){
+  const id = new URLSearchParams(location.search).get('session');
+  if (!id) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (!document.querySelector('dialog[open]')) openRegister(id);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-reg]'); if (b){ e.preventDefault(); openRegister(b.dataset.reg); return; }
+  const c = e.target.closest('[data-copy]'); if (!c) return;
+  let done = false; try { await navigator.clipboard.writeText(c.dataset.copy); done = true; } catch(err){}
+  c.textContent = done ? 'Link copied' : 'Copy failed'; setTimeout(() => { c.textContent = 'Copy link'; }, 2500);
+});
+$('#regDlg').addEventListener('click', e => { if (e.target === $('#regDlg') || e.target.closest('[data-close]')) $('#regDlg').close(); });
+$('#regDlg').addEventListener('close', () => { if (!$('#regDlg').open) $('#regForm').innerHTML = ''; });   // may arrive after it was opened again
 
 /* Approve a teacher: the team's email links to #approve=… Opening it changes nothing; the button gives access. */
 let approveToken = '';

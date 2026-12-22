@@ -37,7 +37,8 @@ The page never holds the Clientify API key. Forms post to a Google Apps Script w
 
 ### Next sessions and presentations
 
-- **Next sessions** is read from the Google Sheet `Programme_CHIRON_2027` (folder "Programa Chiron"). Columns: Mes, Fecha prevista, Sesión, Objetivo docente, Estado. Changes show up within 10 minutes. A date fills the day box and adds the calendar button; `Confirmado` in Estado means it is final; `Cancelado` hides the session. The goal is translated to English automatically. For another sheet, set `PROGRAMME_ID` in Script properties.
+- **Next sessions** is read from the Google Sheet `Programme_CHIRON_2027` (folder "Programa Chiron"). Columns: Mes, Fecha prevista, Sesión, Objetivo docente, Estado, Enlace de registro. Changes show up within 10 minutes. A date fills the day box and adds the calendar button; `Confirmado` in Estado means it is final; `Cancelado` hides the session. The goal is translated to English automatically. For another sheet, set `PROGRAMME_ID` in Script properties.
+- **Registration**: paste the Clientify form link in the column `Enlace de registro` (heading must start with "Enlace"). With a link the session shows **Register**; without it, **Coming soon**. The form opens in a window, only for signed-in members: the script never sends the link to anyone else. Links to share are `…/?session=<title>`; changing a session's title changes its link.
 - **Presentations** are always offered as PDF. If a folder has the same presentation as PDF and PowerPoint, only the PDF is listed; if it only has the PowerPoint, Google converts it when someone opens it.
 
 ### Who can open the Members library

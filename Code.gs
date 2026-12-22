@@ -80,7 +80,8 @@ function doPost(e) {
     if (d.action === 'code')    return json_(requestCode_(d));
     if (d.action === 'verify')  return json_(verifyCode_(d));
     if (d.action === 'library') return json_(library_(d));
-    if (d.action === 'programme') return json_(programme_());              // public: the sessions on the hub page
+    if (d.action === 'programme') return json_(publicProgramme_());        // public: the sessions on the hub page
+    if (d.action === 'register')  return json_(registerLink_(d));         // members only: the form of one session
     if (d.action === 'approval') return json_(approvalInfo_(d.token));   // the hub page asks who is waiting
     if (d.action === 'approve')  return json_(approveByToken_(d.token)); // someone pressed Approve on the hub page
     if (d.action)               return json_({ok:false, error:'unknown action'});
@@ -326,16 +327,23 @@ const key_   = (kind, email) => kind + ':' + Utilities.base64EncodeWebSafe(Utili
 const count_ = k => Number(CacheService.getScriptCache().get(k) || 0);
 const bump_  = (k, seconds) => CacheService.getScriptCache().put(k, String(count_(k) + 1), seconds);
 
-function library_(d) {
-  const email = verify_(d.token);
-  if (!email) return {ok:false, error:'session_expired'};
+/** '' if the signed-in person still has access, or the error to send back. */
+function noAccess_(token) {
+  const email = verify_(token);
+  if (!email) return 'session_expired';
   const cache = CacheService.getScriptCache(), kMember = key_('member', email);
   if (!cache.get(kMember)) {                                       // access ends within 10 minutes of removing the tag
     let member = true;                                             // if Clientify is down, people already signed in keep their access
     try { member = isMember_(findContactByEmail_(email)); } catch (e) { console.warn('Clientify unavailable, access not re-checked', e); }
-    if (!member) return {ok:false, error:'no_access'};
+    if (!member) return 'no_access';
     cache.put(kMember, '1', 600);
   }
+  return '';
+}
+function library_(d) {
+  const problem = noAccess_(d.token);
+  if (problem) return {ok:false, error:problem};
+  const cache = CacheService.getScriptCache();
   const hit = cache.get('library');
   if (hit) return {ok:true, items: JSON.parse(hit)};
   const root = DriveApp.getFolderById(prop_('MEMBERS_FOLDER_ID') || MEMBERS_FOLDER_DEFAULT);
@@ -373,10 +381,11 @@ function library_(d) {
 
 const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
-/** Reads the programme sheet. Columns are found by their heading (Mes, Fecha prevista, Sesión, Objetivo docente, Estado), in any order.
+/** Reads the programme sheet. Columns are found by their heading (Mes, Fecha prevista, Sesión, Objetivo docente, Estado,
+    Enlace de registro), in any order. The registration link stays here: see publicProgramme_ and registerLink_.
     Only what the page shows is sent. "Confirmado" in Estado removes the "provisional" note; "Cancelado" hides the session. */
 function programme_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get('programme');
+  const cache = CacheService.getScriptCache(), hit = cache.get('programme-links');
   if (hit) return JSON.parse(hit);
   const ss = SpreadsheetApp.openById(prop_('PROGRAMME_ID') || PROGRAMME_DEFAULT), tz = ss.getSpreadsheetTimeZone();
   const rows = ss.getSheets()[0].getDataRange().getValues();
@@ -384,7 +393,7 @@ function programme_() {
   const head = rows.findIndex(r => r.some(c => plain(c) === 'mes') && r.some(c => plain(c) === 'sesion'));
   if (head < 0) throw new Error('programme: headings not found');
   const col = re => rows[head].findIndex(c => re.test(plain(c)));
-  const cMonth = col(/^mes$/), cDate = col(/^fecha/), cTitle = col(/^sesion$/), cGoal = col(/^objetivo/), cState = col(/^estado$/);
+  const cMonth = col(/^mes$/), cDate = col(/^fecha/), cTitle = col(/^sesion$/), cGoal = col(/^objetivo/), cState = col(/^estado$/), cLink = col(/^enlace/);
   const year = Number((rows.slice(0, head).join(' ').match(/CHIRON (20\d\d)/) || [])[1]) || new Date().getFullYear();
   const pad = n => String(n).padStart(2, '0');
   const readDate = v => {
@@ -394,7 +403,7 @@ function programme_() {
     m = s.match(/(\d{1,2}) (?:de )?([a-z]+)/);
     return m && MONTHS_ES.indexOf(m[2]) >= 0 ? year + '-' + pad(MONTHS_ES.indexOf(m[2]) + 1) + '-' + pad(m[1]) : '';
   };
-  const list = [];
+  const list = [], ids = {};
   let month = 0;
   rows.slice(head + 1).forEach(r => {
     month = MONTHS_ES.indexOf(plain(r[cMonth])) + 1 || month;       // merged month cells: only the first row has the name
@@ -402,15 +411,31 @@ function programme_() {
     if (!title || /^cancel/.test(state)) return;
     const date = cDate < 0 ? '' : readDate(r[cDate]);
     if (!date && !month) return;
-    list.push({title: title, goal: cGoal < 0 ? '' : String(r[cGoal]).trim(), date: date,
+    let id = plain(title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'session';
+    ids[id] = (ids[id] || 0) + 1;
+    if (ids[id] > 1) id += '-' + ids[id];
+    const link = cLink < 0 ? '' : (String(r[cLink]).match(/https:\/\/[^\s"'<>]+/) || [''])[0];   // a link, or the embed code that contains it
+    list.push({id: id, link: link, title: title, goal: cGoal < 0 ? '' : String(r[cGoal]).trim(), date: date,
                month: date ? date.slice(0, 7) : year + '-' + pad(month), confirmed: /^confirm/.test(state)});
   });
   const goals = toEnglish_(list.map(s => s.goal));
   list.forEach((s, i) => { s.goal = goals[i]; });
   list.sort((a,b) => a.month.localeCompare(b.month) || (a.date || '9').localeCompare(b.date || '9'));
   const out = {ok:true, sessions: list};
-  cache.put('programme', JSON.stringify(out), 600);                // 10 min: changes in the sheet show up within 10 minutes
+  cache.put('programme-links', JSON.stringify(out), 600);                // 10 min: changes in the sheet show up within 10 minutes
   return out;
+}
+/** What anyone can see: whether registration is open, never the link. */
+function publicProgramme_() {
+  return {ok:true, sessions: programme_().sessions.map(s => ({id: s.id, title: s.title, goal: s.goal, date: s.date, month: s.month,
+    confirmed: s.confirmed, open: !!s.link}))};
+}
+/** The registration form of one session, only for people signed in with access. */
+function registerLink_(d) {
+  const problem = noAccess_(d.token);
+  if (problem) return {ok:false, error:problem};
+  const s = programme_().sessions.find(x => x.id === d.id);
+  return s && s.link ? {ok:true, link: s.link} : {ok:false, error:'not_open'};
 }
 /** The sheet is written in Spanish and the page is in English. One sentence at a time (together, Google can merge two of them).
     Translations are kept in the script property GOALS_EN, so each sentence is translated once. If it fails, the Spanish text is shown. */
@@ -561,8 +586,8 @@ function testAccess() {
   CacheService.getScriptCache().remove('library');
   CacheService.getScriptCache().put(key_('member', email), '1', 60);
   const r = library_({token: sign_(email + '|' + (Date.now() + 60000))});
-  CacheService.getScriptCache().remove('programme');
-  console.log(programme_().sessions.map(s => `${s.date || s.month} | ${s.confirmed ? 'confirmed' : 'provisional'} | ${s.title} | ${s.goal}`).join('\n'));
+  CacheService.getScriptCache().remove('programme-links');
+  console.log(programme_().sessions.map(s => `${s.date || s.month} | ${s.confirmed ? 'confirmed' : 'provisional'} | ${s.title} | ${s.goal} | ${s.link ? 'registration open' : 'coming soon'}`).join('\n'));
   console.log(r.ok ? r.items.map(i => `${i.category} | ${i.kind} | ${i.title}`).join('\n') : r.error);
 }
 
